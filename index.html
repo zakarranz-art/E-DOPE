@@ -1,0 +1,809 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0c0e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>E-DOPE</title>
+<style>
+:root{--bg:#0b0c0e;--panel:#16181c;--line:#2a2e35;--txt:#f2f3f5;--mute:#a3a9b3;--hi:#ffe14d;--ok:#3ddc6b;--bad:#ff5a52;--acc:#ffe14d}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) 16px 0}
+.brand{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand h1{margin:0;font-size:20px;letter-spacing:.5px}
+.conn{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:14px}
+#conn-dot{width:10px;height:10px;border-radius:50%;background:#555}
+#conn-dot[data-on=true]{background:var(--ok)}
+nav{display:flex;gap:4px;margin-top:10px}
+.tab{flex:1;min-height:44px;background:none;border:0;border-bottom:3px solid transparent;color:var(--mute);font:600 15px/1 inherit;cursor:pointer}
+.tab[aria-selected=true]{color:var(--txt);border-bottom-color:var(--acc)}
+main{padding:16px;padding-bottom:calc(32px + env(safe-area-inset-bottom));max-width:760px;margin:0 auto}
+h2{font-size:18px;margin:0 0 12px}
+.muted{color:var(--mute)}
+.btn{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--acc);background:var(--acc);color:#111;font:700 15px/1 inherit;cursor:pointer}
+.btn.ghost{background:none;color:var(--txt);border-color:var(--line)}
+.btn.danger{background:none;color:var(--bad);border-color:var(--bad)}
+.btn.small{min-height:40px;padding:0 12px;font-size:14px}
+.btn:disabled{opacity:.6}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.list{list-style:none;margin:0 0 16px;padding:0;display:flex;flex-direction:column;gap:10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.card.active{border-color:var(--acc)}
+.card-main{display:flex;flex-direction:column;min-width:0}
+.card-actions{display:flex;gap:8px}
+form fieldset{border:1px solid var(--line);border-radius:12px;margin:0 0 14px;padding:10px 14px 4px}
+legend{color:var(--mute);font-size:14px;padding:0 6px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
+.grid .full{grid-column:1/-1}
+label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute)}
+label.check{flex-direction:row;align-items:center;gap:10px;color:var(--txt);min-height:44px}
+input,select,textarea{min-height:44px;width:100%;background:#0f1114;border:1px solid var(--line);border-radius:8px;color:var(--txt);font:16px inherit;padding:8px 10px}
+input[type=checkbox]{width:22px;min-height:22px;height:22px;accent-color:var(--acc)}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.hint{font-size:13px;color:var(--mute);margin:-2px 0 10px}
+.table-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{position:sticky;top:0;background:var(--panel);color:var(--mute);font-size:13px;font-weight:600}
+td small{display:block;color:var(--mute);font-size:12px}
+.cell{background:none;border:0;color:var(--hi);font:700 16px/1.2 inherit;padding:4px 0;min-height:32px;cursor:pointer}
+tr.edited .cell{color:#7cc4ff}
+.legend{font-size:13px;color:var(--mute);margin:8px 0 14px}
+.legend b{color:#7cc4ff}
+.live-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:10px}
+.live-grid div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column}
+.live-grid strong{font-size:22px}
+.hi{color:var(--hi)} .ok{color:var(--ok)} .bad{color:var(--bad)}
+section.block{margin-bottom:22px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom));background:#2b2f36;color:var(--txt);padding:12px 16px;border-radius:10px;max-width:90vw;z-index:10;box-shadow:0 6px 24px rgba(0,0,0,.4)}
+.warn{border:1px solid var(--bad);border-radius:12px;padding:10px 14px;color:var(--txt);margin-bottom:14px}
+@media (max-width:420px){.grid{grid-template-columns:1fr}.live-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.wide{display:none}th,td{padding:7px 6px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>E-DOPE</h1>
+    <div class="conn" aria-live="polite"><span id="conn-dot" aria-hidden="true"></span><span id="conn-state">Desconectado</span></div>
+  </div>
+  <nav role="tablist" aria-label="Secciones">
+    <button class="tab" role="tab" data-view="profiles">Perfiles</button>
+    <button class="tab" role="tab" data-view="table">Tabla</button>
+    <button class="tab" role="tab" data-view="device">Dispositivo</button>
+  </nav>
+</header>
+<main>
+  <!-- PERFILES -->
+  <div class="view" id="view-profiles" hidden>
+    <div class="list-wrap">
+      <div class="row" style="justify-content:space-between;margin-bottom:12px">
+        <h2 style="margin:0">Perfiles de arma y munición</h2>
+        <button class="btn small" id="btn-new">Nuevo perfil</button>
+      </div>
+      <ul class="list" id="profile-list"></ul>
+      <div class="row">
+        <button class="btn small ghost" id="btn-export">Exportar copia</button>
+        <label class="btn small ghost" style="flex-direction:row;align-items:center;justify-content:center;color:var(--txt)">Importar copia
+          <input type="file" id="import-file" accept="application/json,.json" hidden></label>
+      </div>
+      <p class="hint" style="margin-top:10px">Los perfiles se guardan en este navegador. Exporta una copia de vez en cuando por si se borran los datos del navegador.</p>
+    </div>
+
+    <div id="editor" hidden>
+      <h2 id="editor-title">Nuevo perfil</h2>
+      <form id="profile-form" novalidate>
+        <fieldset><legend>Identificación</legend>
+          <div class="grid">
+            <label class="full">Nombre<input name="name" required maxlength="40"></label>
+            <label class="full">Notas<input name="notes" maxlength="120" placeholder="Arma, visor, lote de munición…"></label>
+          </div>
+        </fieldset>
+        <fieldset><legend>Munición</legend>
+          <div class="grid">
+            <label>Modelo de arrastre<select name="dragModel"><option>G7</option><option>G1</option></select></label>
+            <label>Coef. balístico (BC)<input name="bc" type="number" step="0.001" min="0.05" max="1.5" inputmode="decimal"></label>
+            <label>Velocidad en boca (m/s)<input name="mv" type="number" step="1" min="100" max="1500" inputmode="decimal"></label>
+            <label>Peso de la bala (g)<input name="bulletMassG" type="number" step="0.01" min="0.5" inputmode="decimal"></label>
+            <label>Diámetro de la bala (mm)<input name="bulletDiaMm" type="number" step="0.01" min="2" inputmode="decimal"></label>
+            <label>Longitud de la bala (mm)<input name="bulletLenMm" type="number" step="0.1" min="0" inputmode="decimal"></label>
+          </div>
+          <p class="hint">1 grano = 0,0648 g. El BC y el modelo (G1/G7) vienen en la caja o en la web del fabricante de la bala.</p>
+        </fieldset>
+        <fieldset><legend>Arma y visor</legend>
+          <div class="grid">
+            <label>Altura del visor (mm)<input name="sightHeightMm" type="number" step="1" min="1" inputmode="decimal"></label>
+            <label>Distancia de cero (m)<input name="zeroM" type="number" step="1" min="10" inputmode="decimal"></label>
+            <label>Paso de estría (pulgadas)<input name="twistInch" type="number" step="0.5" inputmode="decimal"></label>
+            <label>Unidades del visor<select name="units"><option value="MIL">mrad (MIL)</option><option value="MOA">MOA</option></select></label>
+            <label>Valor de un clic<input name="click" type="number" step="0.01" min="0.01" inputmode="decimal"></label>
+            <label class="check full"><input type="checkbox" name="includeSpin"> Incluir deriva por giro (necesita paso de estría y longitud)</label>
+          </div>
+          <p class="hint">Altura del visor: del centro del cañón al centro del visor. Paso negativo = estría a izquierdas.</p>
+        </fieldset>
+        <fieldset><legend>Condiciones</legend>
+          <div class="grid">
+            <label>Temperatura (°C)<input name="tempC" type="number" step="1" inputmode="decimal"></label>
+            <label>Humedad (%)<input name="humidity" type="number" step="1" min="0" max="100" inputmode="decimal"></label>
+            <label class="check full"><input type="checkbox" name="useAltitude"> Calcular la presión a partir de la altitud</label>
+            <label id="row-altitude">Altitud del campo (m)<input name="altitudeM" type="number" step="10" inputmode="decimal"></label>
+            <label id="row-pressure">Presión de estación (hPa)<input name="pressureHPa" type="number" step="0.1" inputmode="decimal"></label>
+            <label>Viento (m/s)<input name="windSpeed" type="number" step="0.5" min="0" inputmode="decimal"></label>
+            <label>Viene desde las…<select name="windFromClock">
+              <option value="12">12 (de cara)</option><option value="1">1</option><option value="2">2</option><option value="3">3 (derecha)</option>
+              <option value="4">4</option><option value="5">5</option><option value="6">6 (de espaldas)</option><option value="7">7</option>
+              <option value="8">8</option><option value="9">9 (izquierda)</option><option value="10">10</option><option value="11">11</option></select></label>
+          </div>
+        </fieldset>
+        <fieldset><legend>Distancias de la tabla</legend>
+          <div class="grid">
+            <label>Desde (m)<input name="fromM" type="number" step="5" min="10" inputmode="decimal"></label>
+            <label>Hasta (m)<input name="toM" type="number" step="5" min="20" inputmode="decimal"></label>
+            <label>Cada (m)<input name="stepM" type="number" step="5" min="5" inputmode="decimal"></label>
+          </div>
+          <p class="hint">Máximo 120 filas. El dispositivo interpola entre filas, así que cada 25 m suele bastar.</p>
+        </fieldset>
+        <div class="row" style="justify-content:space-between">
+          <button type="button" class="btn danger small" id="btn-delete" hidden>Borrar perfil</button>
+          <div class="row" style="margin-left:auto">
+            <button type="button" class="btn ghost" id="btn-cancel">Cancelar</button>
+            <button type="submit" class="btn">Guardar y calcular</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- TABLA -->
+  <div class="view" id="view-table" hidden>
+    <p id="table-empty" class="muted">Elige o crea un perfil en la pestaña Perfiles.</p>
+    <div id="table-wrap" hidden>
+      <div class="row" style="justify-content:space-between;margin-bottom:6px">
+        <h2 id="table-title" style="margin:0"></h2>
+        <button class="btn" id="btn-send">Enviar al E-DOPE</button>
+      </div>
+      <p class="hint" id="table-meta"></p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th scope="col">m</th><th scope="col" id="th-elev">Elev.</th><th scope="col" id="th-wind">Viento</th><th scope="col">m/s</th><th scope="col" class="wide">J</th><th scope="col" class="wide">s</th></tr></thead>
+          <tbody id="table-body"></tbody>
+        </table>
+      </div>
+      <p class="legend">U = subir, D = bajar, R = derecha, L = izquierda. Toca un valor para corregirlo con tus datos reales; los corregidos salen en <b>azul</b>.</p>
+      <button class="btn small ghost" id="btn-reset-overrides">Volver a los valores calculados</button>
+    </div>
+  </div>
+
+  <!-- DISPOSITIVO -->
+  <div class="view" id="view-device" hidden>
+    <div class="warn" id="ble-missing" hidden>Este navegador no tiene Bluetooth web. En iPhone abre esta página con la app <strong>Bluefy</strong>; en Android, con <strong>Chrome</strong>.</div>
+    <section class="block">
+      <div class="row">
+        <button class="btn" id="btn-connect">Conectar con el E-DOPE</button>
+        <button class="btn ghost" id="btn-disconnect" hidden>Desconectar</button>
+      </div>
+    </section>
+    <div id="device-controls" hidden>
+      <section class="block">
+        <h2>En directo</h2>
+        <div id="live"></div>
+      </section>
+      <section class="block">
+        <h2>Distancia en el dispositivo</h2>
+        <form id="range-form" class="row">
+          <label style="flex:1;min-width:140px">Distancia (m)<input id="range-input" type="number" min="10" step="5" inputmode="decimal"></label>
+          <button class="btn" type="submit" style="align-self:flex-end">Enviar</button>
+        </form>
+        <div class="row" id="quick-ranges" style="margin-top:10px"></div>
+      </section>
+      <section class="block">
+        <h2>Ajustes</h2>
+        <label class="check"><input type="checkbox" id="buzzer" checked> Zumbador activo (aviso de cant)</label>
+      </section>
+      <section class="block">
+        <div class="row" style="justify-content:space-between;margin-bottom:10px">
+          <h2 style="margin:0">Perfiles guardados en el E-DOPE</h2>
+          <button class="btn small ghost" id="btn-list">Actualizar</button>
+        </div>
+        <ul class="list" id="device-profiles"><li class="muted">Pulsa Actualizar para verlos.</li></ul>
+      </section>
+    </div>
+  </div>
+</main>
+<div id="toast" role="status" hidden></div>
+<script>
+// Tablas estandar de resistencia (Mach, Cd). Fuente: BRL / py_ballisticcalc (LGPL), solo datos.
+window.DRAG_TABLES = {
+  G1: [[0,0.2629],[0.05,0.2558],[0.1,0.2487],[0.15,0.2413],[0.2,0.2344],[0.25,0.2278],[0.3,0.2214],[0.35,0.2155],[0.4,0.2104],[0.45,0.2061],[0.5,0.2032],[0.55,0.202],[0.6,0.2034],[0.7,0.2165],[0.725,0.223],[0.75,0.2313],[0.775,0.2417],[0.8,0.2546],[0.825,0.2706],[0.85,0.2901],[0.875,0.3136],[0.9,0.3415],[0.925,0.3734],[0.95,0.4084],[0.975,0.4448],[1,0.4805],[1.025,0.5136],[1.05,0.5427],[1.075,0.5677],[1.1,0.5883],[1.125,0.6053],[1.15,0.6191],[1.2,0.6393],[1.25,0.6518],[1.3,0.6589],[1.35,0.6621],[1.4,0.6625],[1.45,0.6607],[1.5,0.6573],[1.55,0.6528],[1.6,0.6474],[1.65,0.6413],[1.7,0.6347],[1.75,0.628],[1.8,0.621],[1.85,0.6141],[1.9,0.6072],[1.95,0.6003],[2,0.5934],[2.05,0.5867],[2.1,0.5804],[2.15,0.5743],[2.2,0.5685],[2.25,0.563],[2.3,0.5577],[2.35,0.5527],[2.4,0.5481],[2.45,0.5438],[2.5,0.5397],[2.6,0.5325],[2.7,0.5264],[2.8,0.5211],[2.9,0.5168],[3,0.5133],[3.1,0.5105],[3.2,0.5084],[3.3,0.5067],[3.4,0.5054],[3.5,0.504],[3.6,0.503],[3.7,0.5022],[3.8,0.5016],[3.9,0.501],[4,0.5006],[4.2,0.4998],[4.4,0.4995],[4.6,0.4992],[4.8,0.499],[5,0.4988]],
+  G7: [[0,0.1198],[0.05,0.1197],[0.1,0.1196],[0.15,0.1194],[0.2,0.1193],[0.25,0.1194],[0.3,0.1194],[0.35,0.1194],[0.4,0.1193],[0.45,0.1193],[0.5,0.1194],[0.55,0.1193],[0.6,0.1194],[0.65,0.1197],[0.7,0.1202],[0.725,0.1207],[0.75,0.1215],[0.775,0.1226],[0.8,0.1242],[0.825,0.1266],[0.85,0.1306],[0.875,0.1368],[0.9,0.1464],[0.925,0.166],[0.95,0.2054],[0.975,0.2993],[1,0.3803],[1.025,0.4015],[1.05,0.4043],[1.075,0.4034],[1.1,0.4014],[1.125,0.3987],[1.15,0.3955],[1.2,0.3884],[1.25,0.381],[1.3,0.3732],[1.35,0.3657],[1.4,0.358],[1.5,0.344],[1.55,0.3376],[1.6,0.3315],[1.65,0.326],[1.7,0.3209],[1.75,0.316],[1.8,0.3117],[1.85,0.3078],[1.9,0.3042],[1.95,0.301],[2,0.298],[2.05,0.2951],[2.1,0.2922],[2.15,0.2892],[2.2,0.2864],[2.25,0.2835],[2.3,0.2807],[2.35,0.2779],[2.4,0.2752],[2.45,0.2725],[2.5,0.2697],[2.55,0.267],[2.6,0.2643],[2.65,0.2615],[2.7,0.2588],[2.75,0.2561],[2.8,0.2533],[2.85,0.2506],[2.9,0.2479],[2.95,0.2451],[3,0.2424],[3.1,0.2368],[3.2,0.2313],[3.3,0.2258],[3.4,0.2205],[3.5,0.2154],[3.6,0.2106],[3.7,0.206],[3.8,0.2017],[3.9,0.1975],[4,0.1935],[4.2,0.1861],[4.4,0.1793],[4.6,0.173],[4.8,0.1672],[5,0.1618]]
+};
+if (typeof module !== "undefined") module.exports = { DRAG_TABLES };
+
+</script>
+<script>
+// Solver balistico de masa puntual (3 grados de libertad) para E-DOPE.
+// Unidades internas SI. Ejes: x = hacia el blanco, y = arriba, z = derecha.
+// Entradas en unidades comodas (m/s, mm, g, C, hPa, m/s de viento).
+(function (root) {
+  const G = 9.80665;
+  const LBIN2_TO_KGM2 = 703.06958;     // 1 lb/in^2 en kg/m^2 (BC)
+  const R_DRY = 287.058, R_VAP = 461.495;
+
+  function cdAt(table, mach) {
+    if (mach <= table[0][0]) return table[0][1];
+    const n = table.length;
+    if (mach >= table[n - 1][0]) return table[n - 1][1];
+    let lo = 0, hi = n - 1;
+    while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (table[mid][0] <= mach) lo = mid; else hi = mid; }
+    const [m0, c0] = table[lo], [m1, c1] = table[hi];
+    return c0 + (c1 - c0) * (mach - m0) / (m1 - m0);
+  }
+
+  // Presion estandar (hPa) a una altitud (m), modelo ICAO hasta 11 km
+  function stdPressure(altM) { return 1013.25 * Math.pow(1 - 2.25577e-5 * altM, 5.25588); }
+
+  // Densidad del aire (kg/m^3) y velocidad del sonido (m/s)
+  function atmosphere(tempC, pressHPa, humidityPct) {
+    const T = tempC + 273.15;
+    const psat = 6.1078 * Math.pow(10, 7.5 * tempC / (237.3 + tempC)) * 100;     // Pa (Tetens)
+    const pv = Math.max(0, Math.min(1, humidityPct / 100)) * psat;
+    const pd = pressHPa * 100 - pv;
+    const rho = pd / (R_DRY * T) + pv / (R_VAP * T);
+    const c = 331.3 * Math.sqrt(T / 273.15);
+    return { rho, c, T };
+  }
+
+  // Factor de estabilidad de Miller (para la deriva por giro)
+  function millerSG(p, atm) {
+    if (!p.twistInch || !p.bulletLenMm || !p.bulletDiaMm || !p.bulletMassG) return 0;
+    const d = p.bulletDiaMm / 25.4, l = (p.bulletLenMm / 25.4) / d, t = Math.abs(p.twistInch) / d;
+    const mGr = p.bulletMassG * 15.4323584;
+    let sg = 30 * mGr / (t * t * d * d * d * l * (1 + l * l));
+    const vFps = p.mv * 3.28084;
+    sg *= Math.cbrt(vFps / 2800);
+    const tempF = (atm.T - 273.15) * 9 / 5 + 32;
+    const inHg = p.pressureHPa * 0.0295299830714;
+    sg *= ((tempF + 460) / (59 + 460)) * (29.92 / inHg);
+    return sg;
+  }
+
+  // Integra una trayectoria con angulo de salida 'elev' (rad). Devuelve puntos en las distancias pedidas.
+  function fly(p, elev, ranges, opts) {
+    const table = (root.DRAG_TABLES || {})[p.dragModel] || p.dragTable;
+    const atm = atmosphere(p.tempC, p.pressureHPa, p.humidity);
+    const bc = p.bc * LBIN2_TO_KGM2;
+    const k = atm.rho * Math.PI / (8 * bc);
+    // Viento: de las 'fromClock' horas (12 = de cara, 3 = desde la derecha, 9 = desde la izquierda)
+    const wAng = ((p.windFromClock || 0) % 12) * Math.PI / 6;
+    const wx = -(p.windSpeed || 0) * Math.cos(wAng);   // viento de cara = contra el avance
+    const wz = -(p.windSpeed || 0) * Math.sin(wAng);   // desde la derecha (3) empuja hacia la izquierda
+    const cosI = Math.cos(opts.inclineRad || 0), sinI = Math.sin(opts.inclineRad || 0);
+    const gx = -G * sinI, gy = -G * cosI;              // gravedad en ejes de la linea de mira inclinada
+
+    let x = 0, y = -p.sightHeightMm / 1000, z = 0, t = 0;
+    let vx = p.mv * Math.cos(elev), vy = p.mv * Math.sin(elev), vz = 0;
+    const out = [];
+    let ri = 0;
+    const maxR = ranges[ranges.length - 1];
+    const dt = opts.dt || 0.0005;
+
+    const acc = (vx_, vy_, vz_) => {
+      const ax_ = vx_ - wx, ay_ = vy_, az_ = vz_ - wz;
+      const v = Math.sqrt(ax_ * ax_ + ay_ * ay_ + az_ * az_);
+      const f = k * cdAt(table, v / atm.c) * v;
+      return [-f * ax_ + gx, -f * ay_ + gy, -f * az_];
+    };
+
+    while (ri < ranges.length && t < 15) {
+      const px = x, py = y, pz = z, pt = t, pvx = vx, pvy = vy, pvz = vz;
+      // RK4
+      const k1 = acc(vx, vy, vz);
+      const k2 = acc(vx + k1[0] * dt / 2, vy + k1[1] * dt / 2, vz + k1[2] * dt / 2);
+      const k3 = acc(vx + k2[0] * dt / 2, vy + k2[1] * dt / 2, vz + k2[2] * dt / 2);
+      const k4 = acc(vx + k3[0] * dt, vy + k3[1] * dt, vz + k3[2] * dt);
+      const nvx = vx + dt / 6 * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]);
+      const nvy = vy + dt / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]);
+      const nvz = vz + dt / 6 * (k1[2] + 2 * k2[2] + 2 * k3[2] + k4[2]);
+      x += dt * (vx + 2 * (vx + k1[0] * dt / 2) + 2 * (vx + k2[0] * dt / 2) + (vx + k3[0] * dt)) / 6;
+      y += dt * (vy + 2 * (vy + k1[1] * dt / 2) + 2 * (vy + k2[1] * dt / 2) + (vy + k3[1] * dt)) / 6;
+      z += dt * (vz + 2 * (vz + k1[2] * dt / 2) + 2 * (vz + k2[2] * dt / 2) + (vz + k3[2] * dt)) / 6;
+      vx = nvx; vy = nvy; vz = nvz; t += dt;
+      while (ri < ranges.length && x >= ranges[ri]) {
+        const f = (ranges[ri] - px) / (x - px);
+        out.push({
+          range: ranges[ri],
+          y: py + f * (y - py), z: pz + f * (z - pz), t: pt + f * (t - pt),
+          v: Math.hypot(pvx + f * (vx - pvx), pvy + f * (vy - pvy), pvz + f * (vz - pvz)),
+        });
+        ri++;
+      }
+      if (vx <= 0 || x > maxR + 1) break;
+    }
+    return { points: out, atm };
+  }
+
+  // Angulo de salida que hace pasar la trayectoria por el cero (altura 0 sobre la linea de mira)
+  function zeroAngle(p) {
+    const zp = Object.assign({}, p, { windSpeed: 0 });
+    const zr = p.zeroM;
+    let a0 = 0.0, a1 = 0.005;
+    let f0 = fly(zp, a0, [zr], {}).points[0].y, f1 = fly(zp, a1, [zr], {}).points[0].y;
+    for (let i = 0; i < 30 && Math.abs(f1) > 1e-5; i++) {
+      const a2 = a1 - f1 * (a1 - a0) / (f1 - f0);
+      a0 = a1; f0 = f1; a1 = a2;
+      f1 = fly(zp, a1, [zr], {}).points[0].y;
+    }
+    return a1;
+  }
+
+  const RAD_TO = { MIL: 1000, MOA: 180 / Math.PI * 60 };
+
+  // Calcula la tabla completa. p: perfil; ranges: distancias en metros (crecientes).
+  function solveTable(p, ranges) {
+    const elev = zeroAngle(p);
+    const res = fly(p, elev, ranges, {});
+    const sg = millerSG(p, res.atm);
+    const u = RAD_TO[p.units] || 1000;
+    const sign = (p.twistInch || 0) < 0 ? -1 : 1;     // giro a izquierdas = deriva a la izquierda
+    return {
+      zeroAngleRad: elev, sg,
+      rows: res.points.map((pt) => {
+        const spinZ = sg > 0 ? sign * 0.0254 * 1.25 * (sg + 1.2) * Math.pow(pt.t, 1.83) : 0;   // Litz
+        const zTot = pt.z + (p.includeSpin ? spinZ : 0);
+        return {
+          range: pt.range,
+          elev: -pt.y / pt.range * u,          // + = subir
+          wind: -zTot / pt.range * u,          // + = corregir a la derecha
+          dropCm: pt.y * 100, driftCm: zTot * 100,
+          v: pt.v, t: pt.t,
+          energyJ: 0.5 * (p.bulletMassG / 1000) * pt.v * pt.v,
+        };
+      }),
+    };
+  }
+
+  const api = { solveTable, atmosphere, stdPressure, cdAt, zeroAngle, fly, millerSG };
+  if (typeof module !== 'undefined') module.exports = api; else root.Ballistics = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+// E-DOPE - app web (perfiles, tabla balistica y enlace Bluetooth con el dispositivo)
+(function () {
+  'use strict';
+  const B = window.Ballistics;
+
+  // ---------- UUID del servicio BLE (iguales que config.h del firmware) ----------
+  const SVC = '6e0d0001-6f2a-4c1e-9b7a-3d5e0e0d0fe0';
+  const CMD = '6e0d0002-6f2a-4c1e-9b7a-3d5e0e0d0fe0';
+  const DATA = '6e0d0003-6f2a-4c1e-9b7a-3d5e0e0d0fe0';
+  const STATUS = '6e0d0004-6f2a-4c1e-9b7a-3d5e0e0d0fe0';
+  const CHUNK = 160;                 // bytes por escritura (cabe en el MTU tipico de iOS)
+  const MAX_ROWS = 120, MAX_BYTES = 16384;
+
+  // ---------- Almacenamiento ----------
+  const KEY = 'edope.profiles.v1', KEY_ACTIVE = 'edope.active.v1';
+  const store = {
+    load() { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; } },
+    save(list) { try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) { toast('No se pudo guardar en este navegador'); } },
+    active() { try { return localStorage.getItem(KEY_ACTIVE); } catch (e) { return null; } },
+    setActive(id) { try { localStorage.setItem(KEY_ACTIVE, id); } catch (e) { /* sin almacenamiento */ } },
+  };
+
+  const DEFAULTS = {
+    name: 'Nuevo perfil', notes: '', dragModel: 'G7', bc: 0.243, mv: 790, bulletMassG: 11.3,
+    bulletDiaMm: 7.82, bulletLenMm: 31.2, twistInch: 10, sightHeightMm: 45, zeroM: 100,
+    units: 'MIL', click: 0.1, tempC: 15, useAltitude: true, altitudeM: 0, pressureHPa: 1013.25,
+    humidity: 50, windSpeed: 0, windFromClock: 9, fromM: 100, toM: 1000, stepM: 25, includeSpin: true,
+    overrides: {},
+  };
+
+  let profiles = store.load();
+  let activeId = store.active();
+  let lastTable = null;              // resultado del ultimo calculo del perfil activo
+
+  // ---------- Utilidades ----------
+  const $ = (sel, el) => (el || document).querySelector(sel);
+  const $$ = (sel, el) => Array.from((el || document).querySelectorAll(sel));
+  function uid() { return 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function deviceId(p) {
+    const base = p.name.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9_-]+/g, '').slice(0, 14) || 'perfil';
+    return (base + '_' + p.id.slice(-6)).slice(0, 24);
+  }
+  function ascii(s) { return s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\x20-\x7e]/g, ''); }
+  function fmt(n, d) { return Number.isFinite(n) ? n.toFixed(d) : '—'; }
+  function toast(msg) {
+    const t = $('#toast'); t.textContent = msg; t.hidden = false;
+    clearTimeout(toast._t); toast._t = setTimeout(() => { t.hidden = true; }, 3200);
+  }
+  function current() { return profiles.find((p) => p.id === activeId) || null; }
+
+  // CRC-32 IEEE (igual que el firmware)
+  function crc32(bytes) {
+    let c = 0xFFFFFFFF;
+    for (let i = 0; i < bytes.length; i++) {
+      c ^= bytes[i];
+      for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xEDB88320 & -(c & 1));
+    }
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+
+  // ---------- Calculo ----------
+  function solverInput(p) {
+    const pressure = p.useAltitude ? B.stdPressure(+p.altitudeM || 0) : +p.pressureHPa;
+    return Object.assign({}, p, {
+      bc: +p.bc, mv: +p.mv, bulletMassG: +p.bulletMassG, bulletDiaMm: +p.bulletDiaMm, bulletLenMm: +p.bulletLenMm,
+      twistInch: +p.twistInch, sightHeightMm: +p.sightHeightMm, zeroM: +p.zeroM, tempC: +p.tempC,
+      pressureHPa: pressure, humidity: +p.humidity, windSpeed: +p.windSpeed, windFromClock: +p.windFromClock,
+    });
+  }
+  function ranges(p) {
+    const out = [], from = Math.max(10, +p.fromM), to = Math.max(from, +p.toM), step = Math.max(5, +p.stepM);
+    for (let r = from; r <= to + 1e-6 && out.length < MAX_ROWS; r += step) out.push(Math.round(r));
+    return out;
+  }
+  function compute(p) {
+    const res = B.solveTable(solverInput(p), ranges(p));
+    res.rows.forEach((r) => {
+      const o = (p.overrides || {})[r.range];
+      r.calcElev = r.elev; r.calcWind = r.wind;
+      if (o && Number.isFinite(o.elev)) { r.elev = o.elev; r.edited = true; }
+      if (o && Number.isFinite(o.wind)) { r.wind = o.wind; r.edited = true; }
+    });
+    return res;
+  }
+
+  // ---------- Vistas ----------
+  function show(view) {
+    $$('.view').forEach((v) => { v.hidden = v.id !== 'view-' + view; });
+    $$('.tab').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.view === view)));
+    if (view === 'profiles') renderProfiles();
+    if (view === 'table') renderTable();
+    if (view === 'device') renderDevice();
+  }
+
+  function renderProfiles() {
+    const list = $('#profile-list');
+    list.innerHTML = '';
+    if (!profiles.length) {
+      list.innerHTML = '<p class="muted">Aún no hay perfiles. Crea el primero con los datos de tu arma y munición.</p>';
+    }
+    profiles.forEach((p) => {
+      const li = document.createElement('li');
+      li.className = 'card' + (p.id === activeId ? ' active' : '');
+      li.innerHTML = '<div class="card-main"><strong></strong><span class="muted"></span></div>' +
+        '<div class="card-actions"><button class="btn small" data-act="use">Usar</button>' +
+        '<button class="btn small ghost" data-act="edit">Editar</button></div>';
+      $('strong', li).textContent = p.name;
+      $('span', li).textContent = `${p.dragModel} ${p.bc} · ${p.mv} m/s · cero ${p.zeroM} m · ${p.units}`;
+      $('[data-act=use]', li).onclick = () => { activeId = p.id; store.setActive(p.id); show('table'); };
+      $('[data-act=edit]', li).onclick = () => openEditor(p);
+      list.appendChild(li);
+    });
+  }
+
+  // Editor de perfil
+  const FIELDS = ['name', 'notes', 'dragModel', 'bc', 'mv', 'bulletMassG', 'bulletDiaMm', 'bulletLenMm', 'twistInch',
+    'sightHeightMm', 'zeroM', 'units', 'click', 'tempC', 'altitudeM', 'pressureHPa', 'humidity', 'windSpeed',
+    'windFromClock', 'fromM', 'toM', 'stepM'];
+  let editing = null;
+  function openEditor(p) {
+    editing = p ? JSON.parse(JSON.stringify(p)) : Object.assign({ id: uid() }, JSON.parse(JSON.stringify(DEFAULTS)));
+    const f = $('#profile-form');
+    FIELDS.forEach((k) => { if (f.elements[k]) f.elements[k].value = editing[k]; });
+    f.elements.useAltitude.checked = !!editing.useAltitude;
+    f.elements.includeSpin.checked = !!editing.includeSpin;
+    syncAltitude();
+    $('#btn-delete').hidden = !p;
+    $('#editor-title').textContent = p ? 'Editar perfil' : 'Nuevo perfil';
+    $('#editor').hidden = false;
+    $('#view-profiles .list-wrap').hidden = true;
+    f.elements.name.focus();
+  }
+  function closeEditor() { $('#editor').hidden = true; $('#view-profiles .list-wrap').hidden = false; editing = null; }
+  function syncAltitude() {
+    const f = $('#profile-form'), alt = f.elements.useAltitude.checked;
+    $('#row-altitude').hidden = !alt; $('#row-pressure').hidden = alt;
+  }
+  function saveEditor(ev) {
+    ev.preventDefault();
+    const f = $('#profile-form');
+    FIELDS.forEach((k) => {
+      const el = f.elements[k]; if (!el) return;
+      editing[k] = (el.type === 'number') ? parseFloat(el.value) : el.value.trim();
+    });
+    editing.useAltitude = f.elements.useAltitude.checked;
+    editing.includeSpin = f.elements.includeSpin.checked;
+    const bad = ['bc', 'mv', 'sightHeightMm', 'zeroM', 'click'].find((k) => !(editing[k] > 0));
+    if (bad) { toast('Revisa el campo: ' + f.elements[bad].labels[0].textContent); return; }
+    if (editing.toM <= editing.fromM) { toast('La distancia final debe ser mayor que la inicial'); return; }
+    const i = profiles.findIndex((p) => p.id === editing.id);
+    const old = i >= 0 ? profiles[i] : null;
+    // si cambian datos de tiro, las correcciones manuales dejan de valer
+    if (old && JSON.stringify(Object.assign({}, old, { overrides: 0, name: 0, notes: 0 })) !==
+        JSON.stringify(Object.assign({}, editing, { overrides: 0, name: 0, notes: 0 })) &&
+        Object.keys(old.overrides || {}).length) {
+      if (confirmBox('Has cambiado datos de tiro. ¿Borrar también las correcciones manuales de la tabla?')) editing.overrides = {};
+    }
+    if (i >= 0) profiles[i] = editing; else profiles.push(editing);
+    store.save(profiles);
+    activeId = editing.id; store.setActive(activeId);
+    closeEditor();
+    show('table');
+  }
+  // confirm() bloquea en algunos navegadores incrustados; si falla, se asume que si
+  function confirmBox(msg) { try { return window.confirm(msg); } catch (e) { return true; } }
+
+  function renderTable() {
+    const p = current();
+    $('#table-empty').hidden = !!p;
+    $('#table-wrap').hidden = !p;
+    if (!p) return;
+    $('#table-title').textContent = p.name;
+    let res;
+    try { res = compute(p); } catch (e) { toast('No se pudo calcular: revisa el perfil'); return; }
+    lastTable = res;
+    const atm = solverInput(p);
+    $('#table-meta').textContent =
+      `${p.dragModel} ${p.bc} · ${p.mv} m/s · cero ${p.zeroM} m · ${fmt(atm.tempC, 0)} °C · ${fmt(atm.pressureHPa, 0)} hPa · ` +
+      `viento ${p.windSpeed} m/s desde las ${p.windFromClock}` + (res.sg ? ` · SG ${fmt(res.sg, 2)}` : '');
+    const u = p.units === 'MOA' ? 'MOA' : 'mrad';
+    $('#th-elev').textContent = 'Elev. (' + u + ')';
+    $('#th-wind').textContent = 'Viento (' + u + ')';
+    const tb = $('#table-body');
+    tb.innerHTML = '';
+    res.rows.forEach((r) => {
+      const tr = document.createElement('tr');
+      if (r.edited) tr.className = 'edited';
+      const clicksE = Math.round(Math.abs(r.elev) / p.click), clicksW = Math.round(Math.abs(r.wind) / p.click);
+      tr.innerHTML =
+        `<td class="num"><strong>${r.range}</strong></td>` +
+        `<td class="num"><button class="cell" data-k="elev">${r.elev >= 0 ? 'U' : 'D'}${fmt(Math.abs(r.elev), 2)}</button><small>${clicksE} cl</small></td>` +
+        `<td class="num"><button class="cell" data-k="wind">${r.wind >= 0 ? 'R' : 'L'}${fmt(Math.abs(r.wind), 2)}</button><small>${clicksW} cl</small></td>` +
+        `<td class="num">${fmt(r.v, 0)}<small>${fmt(r.t, 2)} s</small></td><td class="num wide">${fmt(r.energyJ, 0)}</td><td class="num wide">${fmt(r.t, 2)}</td>`;
+      $$('.cell', tr).forEach((b) => {
+        b.setAttribute('aria-label', `Corregir ${b.dataset.k === 'elev' ? 'elevación' : 'viento'} a ${r.range} m`);
+        b.onclick = () => editCell(p, r, b.dataset.k);
+      });
+      tb.appendChild(tr);
+    });
+  }
+
+  function editCell(p, r, k) {
+    const label = k === 'elev' ? 'Elevación (+ arriba)' : 'Viento (+ derecha)';
+    const calc = k === 'elev' ? r.calcElev : r.calcWind;
+    let v;
+    try { v = window.prompt(`${label} a ${r.range} m.\nCalculado: ${fmt(calc, 2)}. Deja vacío para volver al calculado.`, fmt(k === 'elev' ? r.elev : r.wind, 2)); }
+    catch (e) { toast('Este navegador no permite editar aquí'); return; }
+    if (v === null) return;
+    p.overrides = p.overrides || {};
+    const o = p.overrides[r.range] || {};
+    if (v.trim() === '') delete o[k]; else {
+      const n = parseFloat(v.replace(',', '.'));
+      if (!Number.isFinite(n)) { toast('Número no válido'); return; }
+      o[k] = n;
+    }
+    if (Object.keys(o).length) p.overrides[r.range] = o; else delete p.overrides[r.range];
+    store.save(profiles);
+    renderTable();
+  }
+
+  // ---------- Paquete para el dispositivo ----------
+  function devicePayload(p, res) {
+    const rows = res.rows.map((r) => [r.range, +r.elev.toFixed(2), +r.wind.toFixed(2)]);
+    return {
+      id: deviceId(p), name: ascii(p.name).slice(0, 24), units: p.units, click: +p.click, zero_m: +p.zeroM,
+      wind: { speed_ms: +p.windSpeed, from_clock: +p.windFromClock }, rows,
+    };
+  }
+
+  // ---------- Bluetooth ----------
+  const ble = { device: null, cmd: null, data: null, status: null, waiters: [], last: null };
+
+  function bleSupported() { return !!(navigator.bluetooth && navigator.bluetooth.requestDevice); }
+
+  async function connect() {
+    if (!bleSupported()) { toast('Este navegador no tiene Bluetooth web. En iPhone usa Bluefy; en Android, Chrome.'); return; }
+    try {
+      setConn('Buscando…');
+      const device = await navigator.bluetooth.requestDevice({ filters: [{ services: [SVC] }, { name: 'E-DOPE' }], optionalServices: [SVC] });
+      ble.device = device;
+      device.addEventListener('gattserverdisconnected', () => { ble.cmd = ble.data = ble.status = null; setConn('Desconectado'); renderDevice(); });
+      const server = await device.gatt.connect();
+      const svc = await server.getPrimaryService(SVC);
+      ble.cmd = await svc.getCharacteristic(CMD);
+      ble.data = await svc.getCharacteristic(DATA);
+      ble.status = await svc.getCharacteristic(STATUS);
+      await ble.status.startNotifications();
+      ble.status.addEventListener('characteristicvaluechanged', onStatus);
+      setConn('Conectado a ' + (device.name || 'E-DOPE'));
+      renderDevice();
+      toast('Conectado');
+    } catch (e) {
+      setConn('Desconectado');
+      if (e && e.name !== 'NotFoundError') toast('No se pudo conectar: ' + (e.message || e));
+    }
+  }
+  function disconnect() { if (ble.device && ble.device.gatt.connected) ble.device.gatt.disconnect(); }
+  function connected() { return !!(ble.device && ble.device.gatt && ble.device.gatt.connected && ble.cmd); }
+
+  function onStatus(ev) {
+    let msg;
+    try { msg = JSON.parse(new TextDecoder().decode(ev.target.value)); } catch (e) { return; }
+    if ('ack' in msg) {
+      const w = ble.waiters.shift();
+      if (w) { clearTimeout(w.timer); w.resolve(msg); }
+      if (msg.profiles) renderDeviceProfiles(msg.profiles);
+      return;
+    }
+    ble.last = msg;
+    renderLive();
+  }
+  function waitAck(ms) {
+    return new Promise((resolve, reject) => {
+      const w = { resolve, timer: setTimeout(() => { ble.waiters = ble.waiters.filter((x) => x !== w); reject(new Error('sin respuesta')); }, ms || 5000) };
+      ble.waiters.push(w);
+    });
+  }
+  async function sendCmd(obj, expectAck) {
+    if (!connected()) throw new Error('no conectado');
+    const p = expectAck === false ? null : waitAck();
+    await ble.cmd.writeValueWithResponse(new TextEncoder().encode(JSON.stringify(obj)));
+    return p ? p : null;
+  }
+  async function writeChunk(bytes) {
+    if (ble.data.writeValueWithoutResponse) return ble.data.writeValueWithoutResponse(bytes);
+    return ble.data.writeValue(bytes);
+  }
+
+  async function sendProfile() {
+    const p = current();
+    if (!p || !lastTable) { toast('Elige un perfil'); return; }
+    if (!connected()) { show('device'); toast('Conecta primero el E-DOPE'); return; }
+    const bytes = new TextEncoder().encode(JSON.stringify(devicePayload(p, lastTable)));
+    if (bytes.length > MAX_BYTES) { toast('Tabla demasiado grande: aumenta el paso entre distancias'); return; }
+    const btn = $('#btn-send'); btn.disabled = true;
+    try {
+      const r1 = await sendCmd({ op: 'begin', size: bytes.length, crc: crc32(bytes) });
+      if (r1.ack !== 'ready') throw new Error('el dispositivo respondió ' + r1.ack);
+      for (let i = 0; i < bytes.length; i += CHUNK) {
+        await writeChunk(bytes.slice(i, i + CHUNK));
+        btn.textContent = `Enviando ${Math.min(100, Math.round((i + CHUNK) / bytes.length * 100))} %`;
+        await new Promise((r) => setTimeout(r, 15));
+      }
+      const r2 = await sendCmd({ op: 'end' });
+      if (r2.ack === 'ok') toast('Perfil enviado y activo en el E-DOPE');
+      else toast('El dispositivo lo rechazó: ' + r2.ack + (r2.err ? ' (' + r2.err + ')' : ''));
+    } catch (e) {
+      toast('Error al enviar: ' + (e.message || e));
+    } finally {
+      btn.disabled = false; btn.textContent = 'Enviar al E-DOPE';
+    }
+  }
+
+  function setConn(text) { $('#conn-state').textContent = text; $('#conn-dot').dataset.on = String(text.startsWith('Conectado')); }
+
+  function renderDevice() {
+    const on = connected();
+    $('#btn-connect').hidden = on; $('#btn-disconnect').hidden = !on;
+    $('#device-controls').hidden = !on;
+    $('#ble-missing').hidden = bleSupported();
+    const p = current();
+    const quick = $('#quick-ranges'); quick.innerHTML = '';
+    if (p && lastTable) {
+      lastTable.rows.filter((r, i) => i % Math.max(1, Math.round(100 / (+p.stepM || 25))) === 0).slice(0, 12).forEach((r) => {
+        const b = document.createElement('button'); b.className = 'btn small ghost'; b.textContent = r.range + ' m';
+        b.onclick = () => selectRange(r.range); quick.appendChild(b);
+      });
+    }
+    renderLive();
+  }
+  function renderLive() {
+    const s = ble.last, el = $('#live');
+    if (!s || !connected()) { el.innerHTML = '<p class="muted">Sin datos del dispositivo todavía.</p>'; return; }
+    el.innerHTML =
+      `<div class="live-grid">` +
+      `<div><span class="muted">Distancia</span><strong>${fmt(s.range, 0)} m</strong></div>` +
+      `<div><span class="muted">Elevación</span><strong class="hi">${s.v >= 0 ? 'U' : 'D'}${fmt(Math.abs(s.v), 2)}</strong></div>` +
+      `<div><span class="muted">Viento</span><strong>${s.h >= 0 ? 'R' : 'L'}${fmt(Math.abs(s.h), 2)}</strong></div>` +
+      `<div><span class="muted">Cant</span><strong class="${Math.abs(s.cant) > 1 ? 'bad' : 'ok'}">${fmt(s.cant, 1)}°</strong></div>` +
+      `<div><span class="muted">Inclinación</span><strong>${fmt(s.incl, 1)}°</strong></div>` +
+      `<div><span class="muted">Batería</span><strong>${fmt(s.batt, 0)} %</strong></div>` +
+      `</div><p class="muted">Perfil en el dispositivo: ${s.profile || '—'} · Zumbador: ${s.buzzer === false ? 'silenciado' : 'activo'}</p>`;
+    $('#buzzer').checked = s.buzzer !== false;
+  }
+  function renderDeviceProfiles(list) {
+    const ul = $('#device-profiles'); ul.innerHTML = '';
+    if (!list.length) { ul.innerHTML = '<li class="muted">El dispositivo no tiene perfiles guardados.</li>'; return; }
+    list.forEach((id) => {
+      const li = document.createElement('li'); li.className = 'card';
+      li.innerHTML = '<div class="card-main"><strong></strong></div><div class="card-actions">' +
+        '<button class="btn small" data-a="sel">Activar</button><button class="btn small danger" data-a="del">Borrar</button></div>';
+      $('strong', li).textContent = id;
+      $('[data-a=sel]', li).onclick = async () => { try { const r = await sendCmd({ op: 'select', profile: id }); toast(r.ack === 'ok' ? 'Perfil activado' : 'No encontrado'); } catch (e) { toast(e.message); } };
+      $('[data-a=del]', li).onclick = async () => {
+        if (!confirmBox('¿Borrar ' + id + ' del dispositivo?')) return;
+        try { await sendCmd({ op: 'delete', profile: id }); listDeviceProfiles(); } catch (e) { toast(e.message); }
+      };
+      ul.appendChild(li);
+    });
+  }
+  async function listDeviceProfiles() { try { await sendCmd({ op: 'list' }); } catch (e) { toast(e.message); } }
+  async function selectRange(m) {
+    try { const r = await sendCmd({ op: 'select', range: +m }); if (r.ack === 'ok') toast('Distancia ' + m + ' m'); } catch (e) { toast(e.message); }
+  }
+
+  // ---------- Copia de seguridad ----------
+  function exportProfiles() {
+    const blob = new Blob([JSON.stringify({ app: 'E-DOPE', v: 1, profiles }, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'edope-perfiles.json';
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+  function importProfiles(file) {
+    const rd = new FileReader();
+    rd.onload = () => {
+      try {
+        const d = JSON.parse(rd.result);
+        const list = Array.isArray(d) ? d : d.profiles;
+        if (!Array.isArray(list)) throw new Error();
+        let n = 0;
+        list.forEach((p) => {
+          if (!p || typeof p.name !== 'string' || !(p.bc > 0) || !(p.mv > 0)) return;
+          const clean = Object.assign({}, DEFAULTS, p, { id: p.id && /^[\w-]+$/.test(p.id) ? p.id : uid() });
+          const i = profiles.findIndex((x) => x.id === clean.id);
+          if (i >= 0) profiles[i] = clean; else profiles.push(clean);
+          n++;
+        });
+        store.save(profiles); renderProfiles(); toast(n + ' perfiles importados');
+      } catch (e) { toast('Archivo no válido'); }
+    };
+    rd.readAsText(file);
+  }
+
+  // ---------- Arranque ----------
+  function init() {
+    $$('.tab').forEach((b) => { b.onclick = () => show(b.dataset.view); });
+    $('#btn-new').onclick = () => openEditor(null);
+    $('#btn-cancel').onclick = closeEditor;
+    $('#profile-form').addEventListener('submit', saveEditor);
+    $('#profile-form').elements.useAltitude.addEventListener('change', syncAltitude);
+    $('#btn-delete').onclick = () => {
+      if (!editing || !confirmBox('¿Borrar el perfil «' + editing.name + '»?')) return;
+      profiles = profiles.filter((p) => p.id !== editing.id); store.save(profiles);
+      if (activeId === editing.id) activeId = profiles[0] ? profiles[0].id : null;
+      store.setActive(activeId || ''); closeEditor(); renderProfiles();
+    };
+    $('#btn-send').onclick = sendProfile;
+    $('#btn-reset-overrides').onclick = () => {
+      const p = current(); if (!p || !confirmBox('¿Volver a los valores calculados en toda la tabla?')) return;
+      p.overrides = {}; store.save(profiles); renderTable();
+    };
+    $('#btn-connect').onclick = connect;
+    $('#btn-disconnect').onclick = disconnect;
+    $('#btn-list').onclick = listDeviceProfiles;
+    $('#range-form').addEventListener('submit', (e) => { e.preventDefault(); const v = parseFloat($('#range-input').value); if (v > 0) selectRange(v); });
+    $('#buzzer').addEventListener('change', async (e) => {
+      try { await sendCmd({ op: 'set', buzzer: e.target.checked }); toast(e.target.checked ? 'Zumbador activo' : 'Zumbador silenciado'); }
+      catch (err) { toast(err.message); e.target.checked = !e.target.checked; }
+    });
+    $('#btn-export').onclick = exportProfiles;
+    $('#import-file').addEventListener('change', (e) => { if (e.target.files[0]) importProfiles(e.target.files[0]); e.target.value = ''; });
+    setConn('Desconectado');
+    if (!profiles.length) {
+      // perfil de ejemplo para empezar
+      const ex = Object.assign({ id: uid() }, JSON.parse(JSON.stringify(DEFAULTS)), { name: 'Ejemplo .308 175 gr' });
+      profiles.push(ex); store.save(profiles); activeId = ex.id; store.setActive(ex.id);
+    }
+    if (!current() && profiles[0]) activeId = profiles[0].id;
+    show(current() ? 'table' : 'profiles');
+  }
+
+  window.EDOPE = { crc32, devicePayload, compute, deviceId };   // para pruebas
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+
+</script>
+</body>
+</html>
