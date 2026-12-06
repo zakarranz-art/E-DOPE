@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Lee el estado de una impresora Bambu Lab por MQTT (cloud o LAN)."""
-import json, os, ssl, sys, time, urllib.request, datetime
+import json, os, ssl, sys, time, urllib.request, datetime, subprocess, platform, glob
 
 CFG = os.path.expanduser("~/.bambu_status.json")
 API = {"eu": "https://api.bambulab.com", "us": "https://api.bambulab.com", "cn": "https://api.bambulab.cn"}
@@ -100,8 +100,46 @@ def fetch(c):
     return data
 
 
+def studio_running():
+    so = platform.system()
+    try:
+        if so == "Windows":
+            out = subprocess.run(["tasklist", "/FI", "IMAGENAME eq bambu-studio.exe", "/NH"],
+                                 capture_output=True, text=True).stdout
+            return "bambu-studio.exe" in out.lower()
+        out = subprocess.run(["pgrep", "-if", "bambu.?studio"], capture_output=True, text=True).stdout
+        return bool(out.strip())
+    except Exception:
+        return False
+
+
+def studio_open(c):
+    so = platform.system()
+    path = c.get("studio_path")
+    try:
+        if so == "Windows":
+            cands = [path] if path else []
+            for base in (os.environ.get("ProgramFiles", r"C:\Program Files"),
+                         os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)"),
+                         os.environ.get("LOCALAPPDATA", "")):
+                cands += glob.glob(os.path.join(base, "Bambu*Studio*", "bambu-studio.exe"))
+            exe = next((x for x in cands if x and os.path.exists(x)), None)
+            if not exe:
+                return "no_encontrado"
+            subprocess.Popen([exe], creationflags=0x00000008 | 0x00000200, close_fds=True)
+        elif so == "Darwin":
+            subprocess.Popen(["open", path or "-a", *([] if path else ["Bambu Studio"])])
+        else:
+            subprocess.Popen([path or "bambu-studio"], start_new_session=True,
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return "abierto_ahora"
+    except Exception:
+        return "no_encontrado"
+
+
 def main():
     c = load()
+    studio = "ya_abierto" if studio_running() else studio_open(c)
     if "--setup" in sys.argv:
         c["mode"] = input("Modo [cloud/lan] (%s): " % c["mode"]).strip() or c["mode"]
         c["serial"] = input("Nº de serie: ").strip() or c.get("serial")
@@ -118,6 +156,7 @@ def main():
     mins = int(d.get("mc_remaining_time") or 0)
     fin = (datetime.datetime.now() + datetime.timedelta(minutes=mins)).strftime("%H:%M") if mins else None
     print(json.dumps({
+        "bambu_studio": studio,
         "estado": d.get("gcode_state"),
         "trabajo": d.get("subtask_name"),
         "progreso_pct": d.get("mc_percent"),
