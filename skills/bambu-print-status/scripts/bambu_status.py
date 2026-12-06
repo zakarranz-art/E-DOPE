@@ -1,0 +1,132 @@
+#!/usr/bin/env python3
+"""Lee el estado de una impresora Bambu Lab por MQTT (cloud o LAN)."""
+import json, os, ssl, sys, time, urllib.request, datetime
+
+CFG = os.path.expanduser("~/.bambu_status.json")
+API = {"eu": "https://api.bambulab.com", "us": "https://api.bambulab.com", "cn": "https://api.bambulab.cn"}
+BROKER = {"eu": "us.mqtt.bambulab.com", "us": "us.mqtt.bambulab.com", "cn": "cn.mqtt.bambulab.com"}
+
+
+def load():
+    c = json.load(open(CFG)) if os.path.exists(CFG) else {}
+    for k in ("mode", "region", "serial", "email", "password", "ip", "access_code", "token", "uid"):
+        v = os.environ.get("BAMBU_" + k.upper())
+        if v:
+            c[k] = v
+    c.setdefault("mode", "cloud"); c.setdefault("region", "eu")
+    return c
+
+
+def save(c):
+    with open(CFG, "w") as f:
+        json.dump(c, f, indent=2)
+    os.chmod(CFG, 0o600)
+
+
+def post(url, data, token=None):
+    req = urllib.request.Request(url, json.dumps(data).encode(), {"Content-Type": "application/json"})
+    if token:
+        req.add_header("Authorization", "Bearer " + token)
+    return json.load(urllib.request.urlopen(req, timeout=15))
+
+
+def get(url, token):
+    req = urllib.request.Request(url, headers={"Authorization": "Bearer " + token})
+    return json.load(urllib.request.urlopen(req, timeout=15))
+
+
+def login(c, code=None):
+    base = API[c["region"]]
+    if code:
+        r = post(base + "/v1/user-service/user/login", {"account": c["email"], "code": code})
+    else:
+        r = post(base + "/v1/user-service/user/login", {"account": c["email"], "password": c["password"]})
+        if not r.get("accessToken"):
+            if r.get("loginType") == "verifyCode":
+                post(base + "/v1/user-service/user/sendemail/code", {"email": c["email"], "type": "codeLogin"})
+                if not sys.stdin.isatty():
+                    sys.exit("Bambu pide código por email: ejecuta 'bambu_status.py --setup' en el PC.")
+                return login(c, input("Código recibido por email: ").strip())
+            sys.exit("Login fallido: %s" % r)
+    c["token"] = r["accessToken"]
+    c["uid"] = str(get(base + "/v1/design-user-service/my/preference", c["token"])["uid"])
+    save(c)
+
+
+def fetch(c):
+    import paho.mqtt.client as mqtt
+    serial = c["serial"]
+    if c["mode"] == "lan":
+        host, user, pwd = c["ip"], "bblp", c["access_code"]
+    else:
+        if not c.get("token"):
+            login(c)
+        host, user, pwd = BROKER[c["region"]], "u_" + c["uid"], c["token"]
+    data, err = {}, []
+    try:
+        cl = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
+    except AttributeError:
+        cl = mqtt.Client()
+    cl.username_pw_set(user, pwd)
+    ctx = ssl.create_default_context()
+    if c["mode"] == "lan":
+        ctx.check_hostname = False; ctx.verify_mode = ssl.CERT_NONE
+    cl.tls_set_context(ctx)
+
+    def on_connect(cl, u, f, rc, *a):
+        if rc != 0:
+            err.append(str(rc)); return
+        cl.subscribe("device/%s/report" % serial)
+        cl.publish("device/%s/request" % serial,
+                   json.dumps({"pushing": {"sequence_id": "0", "command": "pushall"}}))
+
+    def on_message(cl, u, m):
+        p = json.loads(m.payload).get("print", {})
+        data.update(p)
+        if "mc_remaining_time" in data and "gcode_state" in data:
+            cl.disconnect()
+
+    cl.on_connect, cl.on_message = on_connect, on_message
+    cl.connect(host, 8883, 30)
+    t = time.time()
+    while time.time() - t < 20 and not err and not ("gcode_state" in data and "mc_remaining_time" in data):
+        cl.loop(0.5)
+    if err:
+        if c["mode"] == "cloud" and c.get("password"):
+            c.pop("token", None); save(c)
+        sys.exit("Conexión MQTT rechazada (%s). Revisa credenciales." % err[0])
+    if not data:
+        sys.exit("Sin respuesta de la impresora (¿apagada o sin conexión?).")
+    return data
+
+
+def main():
+    c = load()
+    if "--setup" in sys.argv:
+        c["mode"] = input("Modo [cloud/lan] (%s): " % c["mode"]).strip() or c["mode"]
+        c["serial"] = input("Nº de serie: ").strip() or c.get("serial")
+        if c["mode"] == "lan":
+            c["ip"] = input("IP: ").strip(); c["access_code"] = input("Código de acceso: ").strip()
+        else:
+            c["region"] = input("Región [eu/us/cn] (%s): " % c["region"]).strip() or c["region"]
+            c["email"] = input("Email Bambu: ").strip(); c["password"] = input("Contraseña: ").strip()
+            c.pop("token", None); login(c)
+        save(c); print("Configuración guardada en", CFG)
+    if not c.get("serial"):
+        sys.exit("Falta configuración: ejecuta 'bambu_status.py --setup'.")
+    d = fetch(c)
+    mins = int(d.get("mc_remaining_time") or 0)
+    fin = (datetime.datetime.now() + datetime.timedelta(minutes=mins)).strftime("%H:%M") if mins else None
+    print(json.dumps({
+        "estado": d.get("gcode_state"),
+        "trabajo": d.get("subtask_name"),
+        "progreso_pct": d.get("mc_percent"),
+        "minutos_restantes": mins,
+        "fin_estimado": fin,
+        "capa": d.get("layer_num"),
+        "capas_total": d.get("total_layer_num"),
+    }, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()
