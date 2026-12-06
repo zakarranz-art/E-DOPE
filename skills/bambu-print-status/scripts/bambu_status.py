@@ -129,7 +129,8 @@ def studio_open(c):
             for base in (os.environ.get("ProgramFiles", r"C:\Program Files"),
                          os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)"),
                          os.environ.get("LOCALAPPDATA", "")):
-                cands += glob.glob(os.path.join(base, "Bambu*Studio*", "bambu-studio.exe"))
+                for exe_name in ("bambu-studio.exe", "BambuStudio.exe"):
+                    cands += glob.glob(os.path.join(base, "Bambu*Studio*", exe_name))
             exe = next((x for x in cands if x and os.path.exists(x)), None)
             if not exe:
                 return "no_encontrado"
@@ -147,6 +148,8 @@ def studio_open(c):
 def main():
     c = load()
     studio = "ya_abierto" if studio_running() else studio_open(c)
+    if "--check" in sys.argv:
+        print(json.dumps({"bambu_studio_abierto": studio_running()})); return
     if "--setup" in sys.argv:
         c["mode"] = input("Modo [cloud/lan] (%s): " % c["mode"]).strip() or c["mode"]
         c["serial"] = input("Nº de serie: ").strip() or c.get("serial")

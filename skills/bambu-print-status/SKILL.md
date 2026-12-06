@@ -18,6 +18,8 @@ Antes de consultar, el script comprueba si **Bambu Studio** está abierto: si no
 El script lee la configuración de `~/.bambu_status.json` (o variables de entorno) y devuelve JSON con:
 `bambu_studio` (`ya_abierto` / `abierto_ahora` / `no_encontrado`), `estado`, `trabajo`, `progreso_pct`, `minutos_restantes`, `fin_estimado`, `capa`, `capas_total`.
 
+**Importante:** NO abras Bambu Studio por tu cuenta (ni con otros comandos ni con control del ordenador). Solo el script decide si hay que abrirlo. En el Administrador de tareas aparece como "BambuStudio".
+
 ## Cómo responder
 - Respuesta **corta y hablada** (se usa desde el chat de voz del móvil). Ej.:
   "Quedan 1 h 25 min (62 %). Terminará sobre las 18:40."
