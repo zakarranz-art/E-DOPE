@@ -100,17 +100,24 @@ def fetch(c):
     return data
 
 
-def studio_running():
-    so = platform.system()
+def _run(cmd):
     try:
-        if so == "Windows":
-            out = subprocess.run(["tasklist", "/FI", "IMAGENAME eq bambu-studio.exe", "/NH"],
-                                 capture_output=True, text=True).stdout
-            return "bambu-studio.exe" in out.lower()
-        out = subprocess.run(["pgrep", "-if", "bambu.?studio"], capture_output=True, text=True).stdout
-        return bool(out.strip())
+        r = subprocess.run(cmd, capture_output=True, timeout=15,
+                           creationflags=0x08000000 if platform.system() == "Windows" else 0)
+        return r.stdout.decode("utf-8", "ignore") + r.stdout.decode("cp850", "ignore")
     except Exception:
-        return False
+        return ""
+
+
+def studio_running():
+    if platform.system() == "Windows":
+        # Lista completa de procesos (incluye ventanas minimizadas o en segundo plano)
+        if "bambu" in _run(["tasklist", "/FO", "CSV", "/NH"]).lower():
+            return True
+        ps = _run(["powershell", "-NoProfile", "-Command",
+                   "Get-Process | Where-Object { $_.ProcessName -like '*bambu*' } | Select -Expand ProcessName"])
+        return bool(ps.strip())
+    return bool(_run(["pgrep", "-if", "bambu.?studio"]).strip())
 
 
 def studio_open(c):
