@@ -1,9 +1,11 @@
 ---
 name: bambu-print-status
-description: Consulta el estado de una impresora Bambu Lab (tiempo restante, porcentaje, capa, estado, nombre del trabajo). Úsala cuando el usuario pregunte, por voz o texto, cosas como "¿cuánto le queda a la impresión?", "¿cómo va la Bambu?", "¿ha terminado la impresora?" o "estado de la impresora 3D".
+description: Consulta el estado de una impresora Bambu Lab (tiempo restante, porcentaje, capa, estado, nombre del trabajo). Úsala SIEMPRE que el usuario diga "tiempo impresora" (o "tiempo de la impresora", "tiempo Bambu"), aunque sea solo esa frase sin más contexto, y también cuando el usuario pregunte, por voz o texto, cosas como "¿cuánto le queda a la impresión?", "¿cómo va la Bambu?", "¿ha terminado la impresora?" o "estado de la impresora 3D".
 ---
 
 # Estado de impresión Bambu Lab
+
+**Atajo:** si el mensaje es "tiempo impresora" (o variantes muy cortas), ejecuta el script directamente sin preguntar nada y responde con el resultado.
 
 Ejecuta en el PC del usuario:
 
