@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 """Lee el estado de una impresora Bambu Lab por MQTT (cloud o LAN)."""
-import json, os, ssl, sys, time, urllib.request, datetime, subprocess, platform, glob
+import getpass, json, os, ssl, sys, time, urllib.parse, urllib.request, datetime, subprocess, platform, glob
 
 CFG = os.path.expanduser("~/.bambu_status.json")
+ALLOWED = {"api.bambulab.com", "api.bambulab.cn"}
 API = {"eu": "https://api.bambulab.com", "us": "https://api.bambulab.com", "cn": "https://api.bambulab.cn"}
 BROKER = {"eu": "us.mqtt.bambulab.com", "us": "us.mqtt.bambulab.com", "cn": "cn.mqtt.bambulab.com"}
 
 
 def load():
     c = json.load(open(CFG)) if os.path.exists(CFG) else {}
-    for k in ("mode", "region", "serial", "email", "password", "ip", "access_code", "token", "uid"):
+    for k in ("mode", "region", "serial", "email", "ip", "access_code", "token", "uid"):
         v = os.environ.get("BAMBU_" + k.upper())
         if v:
             c[k] = v
@@ -18,12 +19,19 @@ def load():
 
 
 def save(c):
+    c = {k: v for k, v in c.items() if k != "password"}  # nunca guardar la contraseña
     with open(CFG, "w") as f:
         json.dump(c, f, indent=2)
     os.chmod(CFG, 0o600)
 
 
+def _check(url):
+    if urllib.parse.urlparse(url).hostname not in ALLOWED:
+        sys.exit("Destino no permitido: %s" % url)
+
+
 def post(url, data, token=None):
+    _check(url)
     req = urllib.request.Request(url, json.dumps(data).encode(), {"Content-Type": "application/json"})
     if token:
         req.add_header("Authorization", "Bearer " + token)
@@ -31,22 +39,23 @@ def post(url, data, token=None):
 
 
 def get(url, token):
+    _check(url)
     req = urllib.request.Request(url, headers={"Authorization": "Bearer " + token})
     return json.load(urllib.request.urlopen(req, timeout=15))
 
 
-def login(c, code=None):
+def login(c, password=None, code=None):
     base = API[c["region"]]
     if code:
         r = post(base + "/v1/user-service/user/login", {"account": c["email"], "code": code})
     else:
-        r = post(base + "/v1/user-service/user/login", {"account": c["email"], "password": c["password"]})
+        r = post(base + "/v1/user-service/user/login", {"account": c["email"], "password": password})
         if not r.get("accessToken"):
             if r.get("loginType") == "verifyCode":
                 post(base + "/v1/user-service/user/sendemail/code", {"email": c["email"], "type": "codeLogin"})
                 if not sys.stdin.isatty():
                     sys.exit("Bambu pide código por email: ejecuta 'bambu_status.py --setup' en el PC.")
-                return login(c, input("Código recibido por email: ").strip())
+                return login(c, code=input("Código recibido por email: ").strip())
             sys.exit("Login fallido: %s" % r)
     c["token"] = r["accessToken"]
     c["uid"] = str(get(base + "/v1/design-user-service/my/preference", c["token"])["uid"])
@@ -60,7 +69,7 @@ def fetch(c):
         host, user, pwd = c["ip"], "bblp", c["access_code"]
     else:
         if not c.get("token"):
-            login(c)
+            sys.exit("Sesión de Bambu caducada o no configurada: ejecuta 'bambu_status.py --setup' en el PC.")
         host, user, pwd = BROKER[c["region"]], "u_" + c["uid"], c["token"]
     data, err = {}, []
     try:
@@ -92,9 +101,10 @@ def fetch(c):
     while time.time() - t < 20 and not err and not ("gcode_state" in data and "mc_remaining_time" in data):
         cl.loop(0.5)
     if err:
-        if c["mode"] == "cloud" and c.get("password"):
+        if c["mode"] == "cloud":
             c.pop("token", None); save(c)
-        sys.exit("Conexión MQTT rechazada (%s). Revisa credenciales." % err[0])
+            sys.exit("Sesión de Bambu caducada: ejecuta 'bambu_status.py --setup' en el PC.")
+        sys.exit("Conexión rechazada (%s). Revisa IP y código de acceso." % err[0])
     if not data:
         sys.exit("Sin respuesta de la impresora (¿apagada o sin conexión?).")
     return data
@@ -147,6 +157,8 @@ def studio_open(c):
 
 def main():
     c = load()
+    if "password" in c:  # limpiar contraseñas guardadas por versiones antiguas
+        save(c); c.pop("password")
     studio = "ya_abierto" if studio_running() else studio_open(c)
     if "--check" in sys.argv:
         print(json.dumps({"bambu_studio_abierto": studio_running()})); return
@@ -157,8 +169,8 @@ def main():
             c["ip"] = input("IP: ").strip(); c["access_code"] = input("Código de acceso: ").strip()
         else:
             c["region"] = input("Región [eu/us/cn] (%s): " % c["region"]).strip() or c["region"]
-            c["email"] = input("Email Bambu: ").strip(); c["password"] = input("Contraseña: ").strip()
-            c.pop("token", None); login(c)
+            c["email"] = input("Email Bambu: ").strip()
+            c.pop("token", None); login(c, password=getpass.getpass("Contraseña (no se guarda): "))
         save(c); print("Configuración guardada en", CFG)
     if not c.get("serial"):
         sys.exit("Falta configuración: ejecuta 'bambu_status.py --setup'.")

@@ -20,6 +20,8 @@ El script lee la configuración de `~/.bambu_status.json` (o variables de entorn
 
 **Importante:** NO abras Bambu Studio por tu cuenta (ni con otros comandos ni con control del ordenador). Solo el script decide si hay que abrirlo. En el Administrador de tareas aparece como "BambuStudio".
 
+**Seguridad:** nunca muestres ni leas en voz alta el contenido de `~/.bambu_status.json` (token, código de acceso). El script solo se conecta a `api.bambulab.com`/`.cn`, al broker MQTT de Bambu o a la IP de la impresora.
+
 ## Cómo responder
 - Respuesta **corta y hablada** (se usa desde el chat de voz del móvil). Ej.:
   "Quedan 1 h 25 min (62 %). Terminará sobre las 18:40."
@@ -31,9 +33,9 @@ El script lee la configuración de `~/.bambu_status.json` (o variables de entorn
 ## Configuración (`~/.bambu_status.json`)
 Modo **cloud** (funciona fuera de casa):
 ```json
-{"mode": "cloud", "region": "eu", "serial": "01P00A...", "email": "...", "password": "..."}
+{"mode": "cloud", "region": "eu", "serial": "01P00A...", "email": "..."}
 ```
-(Tras el primer login se guardan `token` y `uid`; si Bambu pide código por email, `--setup` lo solicita.)
+Se configura solo con `--setup`: la contraseña se pide oculta y **nunca se guarda**; solo se guarda un token de sesión. Cuando caduque, el script lo indicará y habrá que repetir `--setup`.
 
 Modo **lan** (misma red, más fiable):
 ```json
