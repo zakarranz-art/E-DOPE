@@ -1,9 +1,9 @@
 ---
 name: "estado-impresora-3d"
-description: "Cuando el usuario escriba \"3D\", \"impresora\" o \"tiempo impresora\", revisa en Bambu Studio el estado, tiempo restante y coste de la impresión 3D."
+description: "Cuando el usuario escriba \"3D\", \"impresora\" o \"tiempo impresora\", comprueba en Bambu Studio el estado y el tiempo restante de la impresión 3D. Si pide cotizar, también el coste."
 ---
 
-# Estado y coste de la impresora 3D
+# Estado de la impresora 3D
 
 Se activa con mensajes como "3D", "impresora" o "tiempo impresora". No hagas preguntas: ejecuta los pasos y responde.
 
@@ -14,6 +14,8 @@ Se activa con mensajes como "3D", "impresora" o "tiempo impresora". No hagas pre
 3. Abre la pestaña "Dispositivo" (arriba, junto a Preparar y Previsualización).
 4. Si aparece un error de conexión, dilo tal cual. Si pasó la hora estimada de fin, indica que probablemente terminó.
 5. Lee la sección "Progreso de la impresión": nombre de la pieza, porcentaje, capa actual/total, minutos restantes y hora estimada de fin.
+**Solo si el usuario pide cotizar** ("cotiza", "cotización", "coste", "cuánto cuesta"); si no, para en el paso 5:
+
 6. Datos para el coste: abre la pestaña "Previsualización" y lee del resumen del laminado el **tiempo total**, el **filamento total en gramos** (incluye purga del AMS) y el **material** (PLA o PETG). Comprueba que es la misma pieza que se imprime; si no coincide o no hay laminado, usa solo lo que veas y di que el coste no está disponible.
 7. Calcula el coste con la skill **costes-impresion-3d** (para = Yo, tipo = Final, salvo que el usuario diga otra cosa). Si esa skill no está, usa:
    - Filamento = g/1000 × 20 €/kg
@@ -26,8 +28,9 @@ Se activa con mensajes como "3D", "impresora" o "tiempo impresora". No hagas pre
 ## Respuesta
 
 Muy corta, en español. Ejemplo:
-"V4 tapa va al 42 %, quedan unos 48 min (termina a las 23:06). Coste: 1,40 € (45 g PLA, 2,5 h) · a cliente +30 %: 1,82 €."
-Si está terminada: "Terminada, la impresora está libre." y el coste de la última pieza si lo tienes.
+"V4 tapa va al 42 %, quedan unos 48 min (termina a las 23:06)."
+Si pidió cotizar, añade: "Coste: 1,40 € (45 g PLA, 2,5 h) · a cliente +30 %: 1,82 €."
+Si está terminada: "Terminada, la impresora está libre."
 Si una ventana tapa el dato, di que es una estimación.
 
 No pulses pausa, stop ni ningún control de la impresora. Solo lectura. No lamines ni cambies nada en Bambu Studio.

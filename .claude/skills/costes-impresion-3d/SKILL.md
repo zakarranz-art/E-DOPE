@@ -1,6 +1,6 @@
 ---
 name: costes-impresion-3d
-description: Calcula el coste de impresiones 3D (P1S, PLA/PETG) con gramos y horas de Bambu Studio, incluye prototipos y lo registra en Google Sheets vía IFTTT o en Excel.
+description: Calcula el coste de impresiones 3D (P1S, PLA/PETG) cuando el usuario pide cotizar o el coste de una pieza; toma gramos y horas de Bambu Studio y lo registra en Sheets o Excel.
 ---
 
 # Costes de impresión 3D
@@ -10,7 +10,7 @@ Responde en español, lo más corto posible. No hagas presupuestos ni PDF: solo 
 ## 1. Datos a pedir (solo los que falten)
 - Proyecto y pieza.
 - Material: PLA o PETG (Bambu Lab).
-- Gramos y horas **de Bambu Studio** (pestaña de resumen tras laminar; usa el peso total, incluida la purga del AMS).
+- Gramos y horas **de Bambu Studio** (pestaña de resumen tras laminar; usa el peso total, incluida la purga del AMS). Si el usuario dice "cotiza la pieza/la impresora" sin dar datos, léelos tú en Bambu Studio (pestaña Previsualización) siguiendo los pasos 1-2 y 6 de la skill estado-impresora-3d.
 - Tipo: `Prototipo` o `Final` (por defecto Final).
 - Para: `Yo` (sin margen, por defecto) o `Cliente` (margen del 30 % por defecto; el usuario puede pedir 25 %).
 - Unidades (por defecto 1).
