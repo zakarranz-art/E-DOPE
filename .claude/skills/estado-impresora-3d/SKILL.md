@@ -1,0 +1,33 @@
+---
+name: "estado-impresora-3d"
+description: "Cuando el usuario escriba \"3D\", \"impresora\" o \"tiempo impresora\", revisa en Bambu Studio el estado, tiempo restante y coste de la impresión 3D."
+---
+
+# Estado y coste de la impresora 3D
+
+Se activa con mensajes como "3D", "impresora" o "tiempo impresora". No hagas preguntas: ejecuta los pasos y responde.
+
+## Pasos
+
+1. Pide acceso a Bambu Studio con computer_resolve_access y computer_request_access (el acceso caduca tras 2 h sin uso).
+2. Haz una captura. Si Bambu Studio no está visible o está cerrado, ábrelo con computer_open_application y espera a que cargue (puede tardar 30-60 s).
+3. Abre la pestaña "Dispositivo" (arriba, junto a Preparar y Previsualización).
+4. Si aparece un error de conexión, dilo tal cual. Si pasó la hora estimada de fin, indica que probablemente terminó.
+5. Lee la sección "Progreso de la impresión": nombre de la pieza, porcentaje, capa actual/total, minutos restantes y hora estimada de fin.
+6. Datos para el coste: abre la pestaña "Previsualización" y lee del resumen del laminado el **tiempo total**, el **filamento total en gramos** (incluye purga del AMS) y el **material** (PLA o PETG). Comprueba que es la misma pieza que se imprime; si no coincide o no hay laminado, usa solo lo que veas y di que el coste no está disponible.
+7. Calcula el coste con la skill **costes-impresion-3d** (para = Yo, tipo = Final, salvo que el usuario diga otra cosa). Si esa skill no está, usa:
+   - Filamento = g/1000 × 20 €/kg
+   - Luz = (PLA 110 W, PETG 140 W)/1000 × h × 0,2874 €/kWh
+   - Máquina = h × 0,15 €/h
+   - Merma = 5 % de (filamento + luz)
+   - Precio cliente = coste × 1,30
+8. Si Google Sheets está conectado en IFTTT, registra la fila como indica costes-impresion-3d. Si no, no lo menciones salvo que lo pidan.
+
+## Respuesta
+
+Muy corta, en español. Ejemplo:
+"V4 tapa va al 42 %, quedan unos 48 min (termina a las 23:06). Coste: 1,40 € (45 g PLA, 2,5 h) · a cliente +30 %: 1,82 €."
+Si está terminada: "Terminada, la impresora está libre." y el coste de la última pieza si lo tienes.
+Si una ventana tapa el dato, di que es una estimación.
+
+No pulses pausa, stop ni ningún control de la impresora. Solo lectura. No lamines ni cambies nada en Bambu Studio.
