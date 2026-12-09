@@ -21,9 +21,20 @@ Se activa con mensajes como "3D", "impresora" o "tiempo impresora". No hagas pre
 
 **Solo si el usuario pide cotizar** ("cotiza", "cotización", "coste", "cuánto cuesta"); si no, para en el paso 5:
 
-6. Datos para el coste: en esa misma ventana, abre la pestaña "Previsualización" y lee del resumen del laminado el **tiempo total**, el **filamento total en gramos** (incluye purga del AMS) y el **material** (PLA o PETG). Comprueba que es la misma pieza que se imprime; si no coincide o no hay laminado, usa solo lo que veas y di que el coste no está disponible.
+6. Datos para el coste. Cómo leer los datos en Bambu Studio (sin preguntar al usuario):
+   a. Usa la ventana de Bambu Studio ya abierta (nunca abras otra). En la pestaña "Dispositivo" anota el nombre de la pieza.
+   b. Cambia a la pestaña **"Previsualización"** en esa misma ventana.
+   c. Arriba a la derecha, dentro de la vista de la pieza, está el panel **"Resultado del corte"** (resultado del laminado), ya desplegado. Lee:
+      - El **tiempo total** de impresión.
+      - Los gramos de **cada filamento** ("Filamento 1", "Filamento 2", …) y el total. Usa los gramos totales de cada uno (incluyen la purga).
+   d. En el lateral izquierdo, a media altura, está la lista de **filamentos del proyecto**: ahí ves qué material es cada número (Filamento 1 = el primero de la lista, etc.).
+   e. Traduce el nombre a material:
+      - "PLA Basic" (Bambu Lab) → PLA
+      - "Generic PETG" → PETG
+      - Otro nombre con "PLA" → PLA; con "PETG" → PETG. Si es otro material, dilo y usa el precio del PLA como estimación.
+   f. Si el panel está plegado o tapado, despliégalo con un clic (sin cambiar nada más). No vuelvas a laminar ni toques ajustes.
 7. Calcula el coste con la skill **costes-impresion-3d** (para = Yo, tipo = Final, salvo que el usuario diga otra cosa). Si esa skill no está, usa:
-   - Filamento = g/1000 × 20 €/kg
+   - Filamento = suma de gramos de cada filamento/1000 × 20 €/kg
    - Luz = (PLA 110 W, PETG 140 W)/1000 × h × 0,2874 €/kWh
    - Máquina = h × 0,15 €/h
    - Merma = 5 % de (filamento + luz)

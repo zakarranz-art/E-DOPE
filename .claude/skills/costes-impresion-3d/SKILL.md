@@ -7,23 +7,35 @@ description: Calcula el coste de impresiones 3D (P1S, PLA/PETG) cuando el usuari
 
 Responde en español, lo más corto posible. No hagas presupuestos ni PDF: solo coste y registro en hoja de cálculo.
 
-## 1. Datos a pedir (solo los que falten)
-- Proyecto y pieza.
-- Material: PLA o PETG (Bambu Lab).
-- Gramos y horas **de Bambu Studio** (pestaña de resumen tras laminar; usa el peso total, incluida la purga del AMS). Si el usuario dice "cotiza la pieza/la impresora" sin dar datos, léelos tú en la ventana de Bambu Studio que ya esté abierta (pestaña Previsualización), siguiendo los pasos 1, 2 y 6 de la skill estado-impresora-3d. No abras una ventana nueva de Bambu Studio si ya hay una abierta.
-- Tipo: `Prototipo` o `Final` (por defecto Final).
-- Para: `Yo` (sin margen, por defecto) o `Cliente` (margen del 30 % por defecto; el usuario puede pedir 25 %).
-- Unidades (por defecto 1).
+## 1. Datos
+Si el usuario pide cotizar la impresora o la pieza sin dar datos, léelos tú en Bambu Studio (abajo) y **no preguntes nada**: proyecto y pieza = nombre de la pieza, tipo Final, para Yo, 1 unidad (salvo que el usuario diga otra cosa).
+Si da los datos él, usa los suyos.
+
+Cómo leer los datos en Bambu Studio (sin preguntar al usuario):
+a. Usa la ventana de Bambu Studio ya abierta (nunca abras otra). En la pestaña "Dispositivo" anota el nombre de la pieza.
+b. Cambia a la pestaña **"Previsualización"** en esa misma ventana.
+c. Arriba a la derecha, dentro de la vista de la pieza, está el panel **"Resultado del corte"** (resultado del laminado), ya desplegado. Lee:
+   - El **tiempo total** de impresión.
+   - Los gramos de **cada filamento** ("Filamento 1", "Filamento 2", …) y el total. Usa los gramos totales de cada uno (incluyen la purga).
+d. En el lateral izquierdo, a media altura, está la lista de **filamentos del proyecto**: ahí ves qué material es cada número (Filamento 1 = el primero de la lista, etc.).
+e. Traduce el nombre a material:
+   - "PLA Basic" (Bambu Lab) → PLA
+   - "Generic PETG" → PETG
+   - Otro nombre con "PLA" → PLA; con "PETG" → PETG. Si es otro material, dilo y usa el precio del PLA como estimación.
+f. Si el panel está plegado o tapado, despliégalo con un clic (sin cambiar nada más). No vuelvas a laminar ni toques ajustes.
 
 ## 2. Calcular
 ```bash
 python3 <carpeta de esta skill>/scripts/coste.py \
-  --proyecto "X" --pieza "Y" --material PLA --gramos 45 --horas 2.5 \
+  --proyecto "X" --pieza "Y" --filamento PLA:30,5 --filamento PETG:12 --horas 2.5 \
   [--tipo Prototipo] [--para Cliente] [--margen 25] [--unidades 1] [--xlsx ruta.xlsx]
 ```
+En Windows usa `python` o `py` si `python3` no existe. Si no hay Python, calcula a mano con la fórmula de abajo.
+Con un solo filamento vale también `--material PLA --gramos 45`. Horas en decimal (2 h 30 min = 2.5).
+
 Fórmula (valores en `config.json`):
-- Filamento = g/1000 × €/kg
-- Luz = W/1000 × h × €/kWh (0,2874 €/kWh, de la factura de 39,08 € por 136 kWh)
+- Filamento = suma de (g/1000 × €/kg) de cada filamento
+- Luz = W/1000 × h × €/kWh (PLA 110 W, PETG 140 W; se toma el del material con más gramos; 0,2874 €/kWh)
 - Máquina = h × (600 € / 5000 h + 0,03 €/h de mantenimiento)
 - Merma = 5 % de (filamento + luz), por fallos
 - Precio = coste × (1 + margen)
