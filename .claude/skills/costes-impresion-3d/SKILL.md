@@ -10,7 +10,7 @@ Responde en español, lo más corto posible. No hagas presupuestos ni PDF: solo 
 ## 1. Datos a pedir (solo los que falten)
 - Proyecto y pieza.
 - Material: PLA o PETG (Bambu Lab).
-- Gramos y horas **de Bambu Studio** (pestaña de resumen tras laminar; usa el peso total, incluida la purga del AMS). Si el usuario dice "cotiza la pieza/la impresora" sin dar datos, léelos tú en Bambu Studio (pestaña Previsualización) siguiendo los pasos 1-2 y 6 de la skill estado-impresora-3d.
+- Gramos y horas **de Bambu Studio** (pestaña de resumen tras laminar; usa el peso total, incluida la purga del AMS). Si el usuario dice "cotiza la pieza/la impresora" sin dar datos, léelos tú en la ventana de Bambu Studio que ya esté abierta (pestaña Previsualización), siguiendo los pasos 1, 2 y 6 de la skill estado-impresora-3d. No abras una ventana nueva de Bambu Studio si ya hay una abierta.
 - Tipo: `Prototipo` o `Final` (por defecto Final).
 - Para: `Yo` (sin margen, por defecto) o `Cliente` (margen del 30 % por defecto; el usuario puede pedir 25 %).
 - Unidades (por defecto 1).

@@ -10,13 +10,18 @@ Se activa con mensajes como "3D", "impresora" o "tiempo impresora". No hagas pre
 ## Pasos
 
 1. Pide acceso a Bambu Studio con computer_resolve_access y computer_request_access (el acceso caduca tras 2 h sin uso).
-2. Haz una captura. Si Bambu Studio no está visible o está cerrado, ábrelo con computer_open_application y espera a que cargue (puede tardar 30-60 s).
+2. Usa SIEMPRE la ventana de Bambu Studio que ya esté abierta: es la que tiene cargada la pieza que se imprime.
+   - Haz una captura. Si se ve Bambu Studio, trabaja en esa ventana.
+   - Si no se ve, busca su icono en la barra de tareas (o usa Alt+Tab) y haz clic para traerla al frente. Si hay varias ventanas de Bambu Studio, elige la que tenga un proyecto con piezas (no la vacía).
+   - **No uses computer_open_application si Bambu Studio ya está abierto**: abriría una ventana nueva y vacía.
+   - Solo si no hay ninguna ventana de Bambu Studio, ábrelo con computer_open_application y espera a que cargue (30-60 s). En ese caso el coste no estará disponible: dilo.
 3. Abre la pestaña "Dispositivo" (arriba, junto a Preparar y Previsualización).
 4. Si aparece un error de conexión, dilo tal cual. Si pasó la hora estimada de fin, indica que probablemente terminó.
 5. Lee la sección "Progreso de la impresión": nombre de la pieza, porcentaje, capa actual/total, minutos restantes y hora estimada de fin.
+
 **Solo si el usuario pide cotizar** ("cotiza", "cotización", "coste", "cuánto cuesta"); si no, para en el paso 5:
 
-6. Datos para el coste: abre la pestaña "Previsualización" y lee del resumen del laminado el **tiempo total**, el **filamento total en gramos** (incluye purga del AMS) y el **material** (PLA o PETG). Comprueba que es la misma pieza que se imprime; si no coincide o no hay laminado, usa solo lo que veas y di que el coste no está disponible.
+6. Datos para el coste: en esa misma ventana, abre la pestaña "Previsualización" y lee del resumen del laminado el **tiempo total**, el **filamento total en gramos** (incluye purga del AMS) y el **material** (PLA o PETG). Comprueba que es la misma pieza que se imprime; si no coincide o no hay laminado, usa solo lo que veas y di que el coste no está disponible.
 7. Calcula el coste con la skill **costes-impresion-3d** (para = Yo, tipo = Final, salvo que el usuario diga otra cosa). Si esa skill no está, usa:
    - Filamento = g/1000 × 20 €/kg
    - Luz = (PLA 110 W, PETG 140 W)/1000 × h × 0,2874 €/kWh
