@@ -1,0 +1,14 @@
+{
+  "_nota": "Precios con IVA. eur_kwh = 39,08 € / 136 kWh (factura completa, incluye fijos). Ajusta eur_kg a lo que pagues.",
+  "eur_kwh": 0.2874,
+  "materiales": {
+    "PLA": {"eur_kg": 20.0, "vatios": 110},
+    "PETG": {"eur_kg": 20.0, "vatios": 140}
+  },
+  "precio_maquina": 600,
+  "vida_horas": 5000,
+  "mantenimiento_eur_h": 0.03,
+  "merma_pct": 5,
+  "margen_cliente_pct": 30,
+  "google_sheets": {"nombre": "Costes impresion 3D", "carpeta": "Impresion 3D"}
+}
