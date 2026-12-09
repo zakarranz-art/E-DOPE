@@ -10,11 +10,15 @@ Se activa con mensajes como "3D", "impresora" o "tiempo impresora". No hagas pre
 ## Pasos
 
 1. Pide acceso a Bambu Studio con computer_resolve_access y computer_request_access (el acceso caduca tras 2 h sin uso).
-2. Usa SIEMPRE la ventana de Bambu Studio que ya esté abierta: es la que tiene cargada la pieza que se imprime.
-   - Haz una captura. Si se ve Bambu Studio, trabaja en esa ventana.
-   - Si no se ve, busca su icono en la barra de tareas (o usa Alt+Tab) y haz clic para traerla al frente. Si hay varias ventanas de Bambu Studio, elige la que tenga un proyecto con piezas (no la vacía).
-   - **No uses computer_open_application si Bambu Studio ya está abierto**: abriría una ventana nueva y vacía.
-   - Solo si no hay ninguna ventana de Bambu Studio, ábrelo con computer_open_application y espera a que cargue (30-60 s). En ese caso el coste no estará disponible: dilo.
+2. Usa la ventana de Bambu Studio que ya está abierta (tiene cargada la pieza que se imprime).
+
+**Reglas de ventana (obligatorias):**
+- NUNCA uses computer_open_application con Bambu Studio, ni aunque no lo veas en pantalla: casi siempre ya está abierto y eso abre una ventana nueva con un proyecto viejo.
+- NUNCA abras proyectos, archivos ni "Proyectos recientes", ni uses Archivo > Abrir.
+- Para encontrar la ventana: haz una captura; si no se ve, haz clic en el icono de Bambu Studio de la barra de tareas o usa Alt+Tab hasta verla. Si al pasar el ratón por el icono salen varias ventanas, elige la que muestre el proyecto con la pieza que se imprime.
+- Si después de eso no encuentras ninguna ventana, NO la abras: di "No encuentro Bambu Studio abierto" y para.
+- Comprueba que el nombre del proyecto o de la placa en Previsualización coincide con la pieza de Dispositivo. Si no coincide, no cotices: di "El proyecto abierto no es el que se imprime".
+
 3. Abre la pestaña "Dispositivo" (arriba, junto a Preparar y Previsualización).
 4. Si aparece un error de conexión, dilo tal cual. Si pasó la hora estimada de fin, indica que probablemente terminó.
 5. Lee la sección "Progreso de la impresión": nombre de la pieza, porcentaje, capa actual/total, minutos restantes y hora estimada de fin.

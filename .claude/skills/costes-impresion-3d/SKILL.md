@@ -12,7 +12,16 @@ Si el usuario pide cotizar la impresora o la pieza sin dar datos, léelos tú en
 Si da los datos él, usa los suyos.
 
 Cómo leer los datos en Bambu Studio (sin preguntar al usuario):
-a. Usa la ventana de Bambu Studio ya abierta (nunca abras otra). En la pestaña "Dispositivo" anota el nombre de la pieza.
+
+**Reglas de ventana (obligatorias):**
+- NUNCA uses computer_open_application con Bambu Studio, ni aunque no lo veas en pantalla: casi siempre ya está abierto y eso abre una ventana nueva con un proyecto viejo.
+- NUNCA abras proyectos, archivos ni "Proyectos recientes", ni uses Archivo > Abrir.
+- Para encontrar la ventana: haz una captura; si no se ve, haz clic en el icono de Bambu Studio de la barra de tareas o usa Alt+Tab hasta verla. Si al pasar el ratón por el icono salen varias ventanas, elige la que muestre el proyecto con la pieza que se imprime.
+- Si después de eso no encuentras ninguna ventana, NO la abras: di "No encuentro Bambu Studio abierto" y para.
+- Comprueba que el nombre del proyecto o de la placa en Previsualización coincide con la pieza de Dispositivo. Si no coincide, no cotices: di "El proyecto abierto no es el que se imprime".
+
+0. Pide acceso a Bambu Studio con computer_resolve_access y computer_request_access (no lo abras).
+a. En la ventana ya abierta, pestaña "Dispositivo", anota el nombre de la pieza que se imprime.
 b. Cambia a la pestaña **"Previsualización"** en esa misma ventana.
 c. Arriba a la derecha, dentro de la vista de la pieza, está el panel **"Resultado del corte"** (resultado del laminado), ya desplegado. Lee:
    - El **tiempo total** de impresión.
