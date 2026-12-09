@@ -1,6 +1,6 @@
 ---
 name: costes-impresion-3d
-description: Calcula el coste de una impresión 3D (Bambu Lab P1S + AMS, PLA/PETG) a partir del peso y tiempo de Bambu Studio, y lo registra en Google Sheets (vía IFTTT) o Excel. Úsala cuando el usuario diga "coste de impresión", "cuánto cuesta imprimir", pase gramos y horas de Bambu Studio, o pida el coste total de un proyecto con prototipos.
+description: Calcula el coste de impresiones 3D (P1S, PLA/PETG) con gramos y horas de Bambu Studio, incluye prototipos y lo registra en Google Sheets vía IFTTT o en Excel.
 ---
 
 # Costes de impresión 3D
