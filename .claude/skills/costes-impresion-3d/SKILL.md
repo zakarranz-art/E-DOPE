@@ -17,7 +17,7 @@ Responde en español, lo más corto posible. No hagas presupuestos ni PDF: solo 
 
 ## 2. Calcular
 ```bash
-python3 .claude/skills/costes-impresion-3d/scripts/coste.py \
+python3 <carpeta de esta skill>/scripts/coste.py \
   --proyecto "X" --pieza "Y" --material PLA --gramos 45 --horas 2.5 \
   [--tipo Prototipo] [--para Cliente] [--margen 25] [--unidades 1] [--xlsx ruta.xlsx]
 ```
