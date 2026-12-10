@@ -86,8 +86,8 @@ section.block{margin-bottom:22px}
       <ul class="list" id="profile-list"></ul>
       <div class="row">
         <button class="btn small ghost" id="btn-export">Exportar copia</button>
-        <label class="btn small ghost" style="flex-direction:row;align-items:center;justify-content:center;color:var(--txt)">Importar copia
-          <input type="file" id="import-file" accept="application/json,.json" hidden></label>
+        <label class="btn small ghost" style="flex-direction:row;align-items:center;justify-content:center;color:var(--txt)">Importar copia / .ebp
+          <input type="file" id="import-file" hidden></label>
       </div>
       <p class="hint" style="margin-top:10px">Los perfiles se guardan en este navegador. Exporta una copia de vez en cuando por si se borran los datos del navegador.</p>
     </div>
@@ -591,12 +591,39 @@ if (typeof module !== "undefined") module.exports = { DRAG_TABLES };
   }
 
   // ---------- Paquete para el dispositivo ----------
-  function devicePayload(p, res) {
-    const rows = res.rows.map((r) => [r.range, +r.elev.toFixed(2), +r.wind.toFixed(2)]);
-    return {
-      id: deviceId(p), name: ascii(p.name).slice(0, 24), units: p.units, click: +p.click, zero_m: +p.zeroM,
-      wind: { speed_ms: +p.windSpeed, from_clock: +p.windFromClock }, rows,
+  // Firmware V2: el aparato calcula la trayectoria, asi que se envian los datos de bala y arma
+  function devicePayload(p) {
+    const s = solverInput(p);
+    const out = {
+      id: deviceId(p), name: ascii(p.name).slice(0, 24), drag: p.dragModel === 'G1' ? 'G1' : 'G7',
+      bc: s.bc, mv_ms: s.mv, sight_mm: s.sightHeightMm, zero_m: s.zeroM,
+      zero_temp_c: s.tempC, zero_press_hpa: +s.pressureHPa.toFixed(1),
+      bullet: { weight_gr: +(s.bulletMassG / 0.06479891).toFixed(1), diam_in: +(s.bulletDiaMm / 25.4).toFixed(3),
+        len_in: +(s.bulletLenMm / 25.4).toFixed(3) },
+      units: p.units === 'MOA' ? 'MOA' : 'MIL', click: +p.click,
+      wind: { speed_ms: s.windSpeed, from_clock: s.windFromClock },
     };
+    if (s.twistInch > 0) out.twist_in = s.twistInch;
+    return out;
+  }
+
+  // Perfil exportado de Element Ballistics (.ebp): JSON plano, valores en texto, unidades SI
+  function fromEbp(e) {
+    const f = (k, d) => { const v = parseFloat(e[k]); return Number.isFinite(v) ? v : d; };
+    const drag = { '1': 'G1', '3': 'G7' }[String(e.bulletBf)];
+    if (!drag) throw new Error('funcion de arrastre ' + e.bulletBf + ' no soportada (solo G1/G7)');
+    const r1 = (x) => Math.round(x * 10) / 10;
+    return Object.assign({}, DEFAULTS, {
+      id: uid(), name: String(e.description || e.bulletName || 'Element').slice(0, 40),
+      notes: 'Importado de Element Ballistics: ' + (e.bulletName || '') + ' ' + (e.bulletWeight ? parseFloat(e.bulletWeight) + ' gr' : ''),
+      dragModel: drag, bc: f('bulletBc'), mv: r1(f('muzzlevelocity')),
+      bulletMassG: +(f('bulletWeight', 0) * 0.06479891).toFixed(2), bulletDiaMm: +(f('bulletCal', 0) * 25.4).toFixed(2),
+      bulletLenMm: r1(f('bulletLength', 0) * 25.4), twistInch: f('twistrate', 0),
+      sightHeightMm: r1(f('sightheight', 0.045) * 1000), zeroM: r1(f('zerorange', 100)),
+      tempC: r1(f('zerotemperature', 288.15) - 273.15), useAltitude: false,
+      pressureHPa: r1(f('zeropressure', 101325) / 100), humidity: Math.round(f('zerohumidity', 0.5) * 100),
+      windSpeed: f('windspeed', 0), overrides: {},
+    });
   }
 
   // ---------- Bluetooth ----------
@@ -662,7 +689,7 @@ if (typeof module !== "undefined") module.exports = { DRAG_TABLES };
     const p = current();
     if (!p || !lastTable) { toast('Elige un perfil'); return; }
     if (!connected()) { show('device'); toast('Conecta primero el E-DOPE'); return; }
-    const bytes = new TextEncoder().encode(JSON.stringify(devicePayload(p, lastTable)));
+    const bytes = new TextEncoder().encode(JSON.stringify(devicePayload(p)));
     if (bytes.length > MAX_BYTES) { toast('Tabla demasiado grande: aumenta el paso entre distancias'); return; }
     const btn = $('#btn-send'); btn.disabled = true;
     try {
@@ -746,6 +773,12 @@ if (typeof module !== "undefined") module.exports = { DRAG_TABLES };
     rd.onload = () => {
       try {
         const d = JSON.parse(rd.result);
+        if (d && d.muzzlevelocity !== undefined && d.bulletBc !== undefined) {
+          const p = fromEbp(d);
+          profiles.push(p); store.save(profiles); renderProfiles();
+          toast('Perfil de Element importado: ' + p.name + '. Revisa unidades del visor y clic');
+          return;
+        }
         const list = Array.isArray(d) ? d : d.profiles;
         if (!Array.isArray(list)) throw new Error();
         let n = 0;
@@ -757,7 +790,7 @@ if (typeof module !== "undefined") module.exports = { DRAG_TABLES };
           n++;
         });
         store.save(profiles); renderProfiles(); toast(n + ' perfiles importados');
-      } catch (e) { toast('Archivo no válido'); }
+      } catch (e) { toast('Archivo no válido' + (e && e.message ? ': ' + e.message : '')); }
     };
     rd.readAsText(file);
   }
