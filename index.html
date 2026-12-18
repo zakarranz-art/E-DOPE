@@ -73,6 +73,7 @@ section.block{margin-bottom:22px}
     <button class="tab" role="tab" data-view="profiles">Perfiles</button>
     <button class="tab" role="tab" data-view="table">Tabla</button>
     <button class="tab" role="tab" data-view="device">Dispositivo</button>
+    <button class="tab" role="tab" data-view="account">Cuenta</button>
   </nav>
 </header>
 <main>
@@ -89,7 +90,8 @@ section.block{margin-bottom:22px}
         <label class="btn small ghost" style="flex-direction:row;align-items:center;justify-content:center;color:var(--txt)">Importar copia / .ebp
           <input type="file" id="import-file" hidden></label>
       </div>
-      <p class="hint" style="margin-top:10px">Los perfiles se guardan en este navegador. Exporta una copia de vez en cuando por si se borran los datos del navegador.</p>
+      <p class="hint" style="margin-top:10px" id="storage-hint">Los perfiles se guardan en este navegador. Exporta una copia de vez en cuando por si se borran los datos del navegador.</p>
+      <p class="hint" id="sync-state"></p>
     </div>
 
     <div id="editor" hidden>
@@ -210,6 +212,40 @@ section.block{margin-bottom:22px}
         <ul class="list" id="device-profiles"><li class="muted">Pulsa Actualizar para verlos.</li></ul>
       </section>
     </div>
+  </div>
+
+  <!-- CUENTA -->
+  <div class="view" id="view-account" hidden>
+    <p class="warn" id="acc-off" hidden>La cuenta en la nube no está configurada en esta copia de la app. Los perfiles se guardan solo en este navegador.</p>
+    <div id="acc-in" hidden>
+      <h2>Tu cuenta</h2>
+      <p>Sesión iniciada como <strong id="acc-email"></strong></p>
+      <p class="hint">Tus perfiles se guardan en la nube y solo los ves tú. En el campo de tiro funcionan sin cobertura con la copia de este móvil y se sincronizan al volver la conexión.</p>
+      <p class="hint" id="acc-sync"></p>
+      <div class="row">
+        <button class="btn" id="btn-sync">Sincronizar ahora</button>
+        <button class="btn ghost" id="btn-logout">Cerrar sesión</button>
+      </div>
+    </div>
+    <form id="acc-recover" hidden novalidate>
+      <h2>Nueva contraseña</h2>
+      <label>Contraseña nueva<input id="acc-newpass" type="password" minlength="8" autocomplete="new-password" required></label>
+      <div class="row" style="margin-top:12px"><button class="btn" type="submit">Guardar contraseña</button></div>
+    </form>
+    <form id="acc-out" hidden novalidate>
+      <h2>Entrar</h2>
+      <p class="hint">Con una cuenta tus perfiles se guardan en la nube, pasan a cualquier móvil donde entres y nadie más los ve.</p>
+      <div class="grid">
+        <label class="full">Email<input id="acc-mail" type="email" autocomplete="email" inputmode="email" required></label>
+        <label class="full">Contraseña<input id="acc-pass" type="password" minlength="8" autocomplete="current-password" required></label>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn" type="submit" id="btn-login">Entrar</button>
+        <button class="btn ghost" type="button" id="btn-signup">Crear cuenta</button>
+        <button class="btn small ghost" type="button" id="btn-forgot">He olvidado la contraseña</button>
+      </div>
+      <p class="hint" style="margin-top:10px">Sin cuenta puedes seguir usando la app: los perfiles se quedan solo en este navegador.</p>
+    </form>
   </div>
 </main>
 <div id="toast" role="status" hidden></div>
@@ -383,14 +419,151 @@ if (typeof module !== "undefined") module.exports = { DRAG_TABLES };
   const CHUNK = 160;                 // bytes por escritura (cabe en el MTU tipico de iOS)
   const MAX_ROWS = 120, MAX_BYTES = 16384;
 
+  // ---------- Cuenta en la nube (Supabase) ----------
+  // Rellena estos dos valores con los de tu proyecto (Supabase > Project Settings > API).
+  // La clave "anon" es publica a proposito: la seguridad la dan las reglas RLS de supabase.sql.
+  // Si se dejan vacios, la app funciona como antes, solo con este navegador.
+  const SUPABASE_URL = 'https://cwmgwacxxkyyesxjpgwx.supabase.co';
+  const SUPABASE_ANON_KEY = 'sb_publishable_UbMUfSxqXbpnrP3L2jPbWw_DpDxw5ph';
+  const SUPABASE_JS = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+  const TABLE = 'edope_profiles';
+
   // ---------- Almacenamiento ----------
-  const KEY = 'edope.profiles.v1', KEY_ACTIVE = 'edope.active.v1';
-  const store = {
-    load() { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; } },
-    save(list) { try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) { toast('No se pudo guardar en este navegador'); } },
-    active() { try { return localStorage.getItem(KEY_ACTIVE); } catch (e) { return null; } },
-    setActive(id) { try { localStorage.setItem(KEY_ACTIVE, id); } catch (e) { /* sin almacenamiento */ } },
+  // Cada cuenta tiene su propia copia local (sirve sin cobertura); "sin cuenta" usa las claves antiguas.
+  const KEY = 'edope.profiles.v1', KEY_ACTIVE = 'edope.active.v1', KEY_USER = 'edope.user.v1';
+  let userId = null, userEmail = '';
+  try { const u = JSON.parse(localStorage.getItem(KEY_USER)); if (u && u.id) { userId = u.id; userEmail = u.email || ''; } } catch (e) { /* nada */ }
+  const sfx = () => (userId ? '.' + userId : '');
+  const ls = {
+    get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } },
+    del(k) { try { localStorage.removeItem(k); } catch (e) { /* nada */ } },
   };
+  // Huella de cada perfil para detectar que ha cambiado sin tocar cada sitio donde se guarda
+  let snap = {};
+  function snapOf(list) { const m = {}; list.forEach((p) => { m[p.id] = JSON.stringify(Object.assign({}, p, { updatedAt: 0 })); }); return m; }
+  const store = {
+    load() { const l = ls.get(KEY + sfx()); const list = Array.isArray(l) ? l : []; snap = snapOf(list); return list; },
+    // guarda sin marcar cambios (datos que vienen de la nube)
+    write(list) { snap = snapOf(list); ls.set(KEY + sfx(), list); },
+    save(list) {
+      const next = snapOf(list), now = Date.now(), dirty = store.dirty();
+      list.forEach((p) => { if (snap[p.id] !== next[p.id]) { p.updatedAt = now; dirty[p.id] = { t: now }; } });
+      Object.keys(snap).forEach((id) => { if (!(id in next)) dirty[id] = { t: now, del: true }; });
+      snap = snapOf(list);
+      if (!ls.set(KEY + sfx(), list)) toast('No se pudo guardar en este navegador');
+      if (userId) { ls.set('edope.dirty.v1' + sfx(), dirty); cloud.sync(); }
+    },
+    dirty() { return (userId && ls.get('edope.dirty.v1' + sfx())) || {}; },
+    setDirty(d) { if (userId) ls.set('edope.dirty.v1' + sfx(), d); },
+    active() { try { return localStorage.getItem(KEY_ACTIVE + sfx()); } catch (e) { return null; } },
+    setActive(id) { try { localStorage.setItem(KEY_ACTIVE + sfx(), id); } catch (e) { /* sin almacenamiento */ } },
+  };
+
+  const cloud = {
+    sb: null, busy: false, again: false, state: '', recovery: false,
+    configured() { return !!(SUPABASE_URL && SUPABASE_ANON_KEY); },
+    load() {
+      if (!this.configured()) return;
+      const s = document.createElement('script');
+      s.src = SUPABASE_JS; s.async = true;
+      s.onload = () => this.init();
+      s.onerror = () => { this.status('Sin conexión: usando la copia de este móvil'); };
+      document.head.appendChild(s);
+    },
+    init() {
+      if (!window.supabase) return;
+      this.sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY,
+        { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+      this.sb.auth.onAuthStateChange((ev, session) => {
+        if (ev === 'PASSWORD_RECOVERY') { this.recovery = true; show('account'); }
+        if (session && session.user) setUser(session.user);
+        else if (ev === 'SIGNED_OUT') setUser(null);
+        else if (userId) this.status('Inicia sesión otra vez para sincronizar');
+        renderAccount();
+      });
+    },
+    status(t) { this.state = t; const el = $('#sync-state'); if (el) el.textContent = t; const a = $('#acc-sync'); if (a) a.textContent = t; },
+    online() { return !!(this.sb && userId && navigator.onLine !== false); },
+    // Ultimo cambio gana, perfil a perfil. Los borrados se guardan como "deleted" para que lleguen a todos los moviles.
+    async sync() {
+      if (!this.online()) return;
+      if (this.busy) { this.again = true; return; }
+      this.busy = true; this.status('Sincronizando…');
+      const uid = userId;
+      try {
+        const { data: rows, error } = await this.sb.from(TABLE).select('id,data,updated_at,deleted');
+        if (error) throw error;
+        if (uid !== userId) return;
+        const dirty = store.dirty();
+        const list = profiles.slice();
+        const idx = (id) => list.findIndex((p) => p.id === id);
+        const seen = new Set();
+        rows.forEach((r) => {
+          seen.add(r.id);
+          const rt = Date.parse(r.updated_at) || 0, d = dirty[r.id];
+          if (d && d.t >= rt) return;            // lo local es mas nuevo: se sube abajo
+          delete dirty[r.id];
+          const i = idx(r.id);
+          if (r.deleted) { if (i >= 0) list.splice(i, 1); return; }
+          const p = Object.assign({}, DEFAULTS, r.data, { id: r.id, updatedAt: rt });
+          if (i >= 0) list[i] = p; else list.push(p);
+        });
+        list.forEach((p) => { if (!seen.has(p.id) && !dirty[p.id]) dirty[p.id] = { t: p.updatedAt || Date.now() }; });
+        const up = Object.keys(dirty).map((id) => {
+          const p = list.find((x) => x.id === id);
+          const data = p ? Object.assign({}, p) : {};
+          delete data.updatedAt;
+          return { user_id: uid, id, data, deleted: !p, updated_at: new Date(dirty[id].t).toISOString() };
+        });
+        if (up.length) {
+          const { error: e2 } = await this.sb.from(TABLE).upsert(up, { onConflict: 'user_id,id' });
+          if (e2) throw e2;
+        }
+        if (uid !== userId) return;
+        // cambios hechos mientras se sincronizaba se quedan pendientes para la siguiente vuelta
+        const now = store.dirty();
+        up.forEach((u) => { if (now[u.id] && now[u.id].t === dirty[u.id].t) delete now[u.id]; });
+        const changedMeanwhile = Object.keys(now).length > 0;
+        if (!changedMeanwhile) { profiles = list; store.write(profiles); }
+        store.setDirty(now);
+        if (!current() && profiles[0]) activeId = profiles[0].id;
+        this.status('Sincronizado ' + new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }));
+        if (changedMeanwhile) this.again = true;
+        refreshView();
+      } catch (e) {
+        this.status('No se pudo sincronizar' + (e && e.message ? ': ' + e.message : ''));
+      } finally {
+        this.busy = false;
+        if (this.again) { this.again = false; setTimeout(() => this.sync(), 300); }
+      }
+    },
+  };
+
+  // Cambia de cuenta: cada una ve solo sus perfiles
+  function setUser(u) {
+    const id = u ? u.id : null;
+    if (u) userEmail = u.email || userEmail;
+    if (id === userId) { if (id) { ls.set(KEY_USER, { id, email: userEmail }); cloud.sync(); } renderAccount(); return; }
+    userId = id;
+    if (id) ls.set(KEY_USER, { id, email: userEmail }); else { ls.del(KEY_USER); userEmail = ''; }
+    profiles = store.load(); activeId = store.active();
+    if (id && !ls.get('edope.migrated.v1.' + id)) {
+      const guest = ls.get(KEY);
+      ls.set('edope.migrated.v1.' + id, true);
+      const mine = Array.isArray(guest) ? guest.filter((p) => !p.isExample) : [];
+      if (mine.length &&
+          confirmBox('Hay ' + mine.length + ' perfiles guardados en este móvil sin cuenta. ¿Pasarlos a tu cuenta?')) {
+        mine.forEach((p) => { if (!profiles.find((x) => x.id === p.id)) profiles.push(p); });
+        store.save(profiles);
+        ls.del(KEY); ls.del(KEY_ACTIVE);
+      }
+    }
+    if (!current() && profiles[0]) activeId = profiles[0].id;
+    lastTable = null;
+    if (id) cloud.sync();
+    refreshView();
+  }
 
   const DEFAULTS = {
     name: 'Nuevo perfil', notes: '', dragModel: 'G7', bc: 0.243, mv: 790, bulletMassG: 11.3,
@@ -462,6 +635,71 @@ if (typeof module !== "undefined") module.exports = { DRAG_TABLES };
     if (view === 'profiles') renderProfiles();
     if (view === 'table') renderTable();
     if (view === 'device') renderDevice();
+    if (view === 'account') renderAccount();
+    curView = view;
+  }
+  let curView = null;
+  function refreshView() { renderAccount(); if (curView && !(curView === 'profiles' && editing)) show(curView); }
+
+  // ---------- Cuenta ----------
+  function renderAccount() {
+    const on = cloud.configured();
+    $('#acc-off').hidden = on;
+    const logged = on && !!userId;
+    $('#acc-in').hidden = !logged || cloud.recovery;
+    $('#acc-out').hidden = !on || logged;
+    $('#acc-recover').hidden = !cloud.recovery;
+    $('#acc-email').textContent = userEmail;
+    $('#acc-sync').textContent = cloud.state;
+    $('#sync-state').textContent = userId ? cloud.state : '';
+    $('#storage-hint').textContent = userId
+      ? 'Perfiles de ' + userEmail + ': se guardan en tu cuenta y en este móvil para usarlos sin cobertura.'
+      : 'Los perfiles se guardan en este navegador. Exporta una copia de vez en cuando o crea una cuenta en la pestaña Cuenta.';
+  }
+  function accCreds() {
+    const email = $('#acc-mail').value.trim(), pass = $('#acc-pass').value;
+    if (!/^\S+@\S+\.\S+$/.test(email)) { toast('Escribe un email válido'); return null; }
+    if (pass.length < 8) { toast('La contraseña debe tener al menos 8 caracteres'); return null; }
+    return { email, password: pass };
+  }
+  function accReady() { if (!cloud.sb) { toast('Sin conexión con la nube. Prueba cuando tengas cobertura.'); return false; } return true; }
+  const authMsg = (e) => ({ 'Invalid login credentials': 'Email o contraseña incorrectos',
+    'Email not confirmed': 'Confirma tu email con el enlace que te enviamos',
+    'User already registered': 'Ya existe una cuenta con ese email' })[e.message] || e.message;
+  async function accLogin(ev) {
+    ev.preventDefault(); const c = accCreds(); if (!c || !accReady()) return;
+    const { error } = await cloud.sb.auth.signInWithPassword(c);
+    if (error) toast(authMsg(error)); else { $('#acc-pass').value = ''; toast('Sesión iniciada'); }
+  }
+  async function accSignup() {
+    const c = accCreds(); if (!c || !accReady()) return;
+    const { data, error } = await cloud.sb.auth.signUp(Object.assign(c, { options: { emailRedirectTo: location.origin + location.pathname } }));
+    if (error) toast(authMsg(error));
+    else if (!data.session) toast('Cuenta creada. Abre el enlace del email para confirmarla y luego entra aquí.');
+    else toast('Cuenta creada');
+  }
+  async function accForgot() {
+    const email = $('#acc-mail').value.trim();
+    if (!email) { toast('Escribe tu email primero'); return; }
+    if (!accReady()) return;
+    const { error } = await cloud.sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+    toast(error ? authMsg(error) : 'Te hemos enviado un email para cambiar la contraseña');
+  }
+  async function accRecover(ev) {
+    ev.preventDefault(); const pass = $('#acc-newpass').value;
+    if (pass.length < 8) { toast('Mínimo 8 caracteres'); return; }
+    const { error } = await cloud.sb.auth.updateUser({ password: pass });
+    if (error) toast(authMsg(error)); else { cloud.recovery = false; toast('Contraseña cambiada'); renderAccount(); }
+  }
+  async function accLogout() {
+    const pending = Object.keys(store.dirty()).length;
+    if (pending && !confirmBox('Hay ' + pending + ' cambios sin subir a la nube. Si cierras sesión se perderán. ¿Cerrar igualmente?')) return;
+    if (!confirmBox('¿Cerrar sesión? Los perfiles de tu cuenta se borrarán de este móvil (siguen en la nube).')) return;
+    const id = userId;
+    ls.del(KEY + '.' + id); ls.del(KEY_ACTIVE + '.' + id); ls.del('edope.dirty.v1.' + id);
+    if (cloud.sb) await cloud.sb.auth.signOut().catch(() => {});
+    setUser(null);
+    toast('Sesión cerrada');
   }
 
   function renderProfiles() {
@@ -516,6 +754,7 @@ if (typeof module !== "undefined") module.exports = { DRAG_TABLES };
     });
     editing.useAltitude = f.elements.useAltitude.checked;
     editing.includeSpin = f.elements.includeSpin.checked;
+    delete editing.isExample;
     const bad = ['bc', 'mv', 'sightHeightMm', 'zeroM', 'click'].find((k) => !(editing[k] > 0));
     if (bad) { toast('Revisa el campo: ' + f.elements[bad].labels[0].textContent); return; }
     if (editing.toM <= editing.fromM) { toast('La distancia final debe ser mayor que la inicial'); return; }
@@ -826,9 +1065,18 @@ if (typeof module !== "undefined") module.exports = { DRAG_TABLES };
     $('#btn-export').onclick = exportProfiles;
     $('#import-file').addEventListener('change', (e) => { if (e.target.files[0]) importProfiles(e.target.files[0]); e.target.value = ''; });
     setConn('Desconectado');
-    if (!profiles.length) {
+    $('#acc-out').addEventListener('submit', accLogin);
+    $('#btn-signup').onclick = accSignup;
+    $('#btn-forgot').onclick = accForgot;
+    $('#acc-recover').addEventListener('submit', accRecover);
+    $('#btn-logout').onclick = accLogout;
+    $('#btn-sync').onclick = () => { if (!cloud.online()) toast('Sin conexión con la nube'); cloud.sync(); };
+    window.addEventListener('online', () => cloud.sync());
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') cloud.sync(); });
+    cloud.load();
+    if (!profiles.length && !userId) {
       // perfil de ejemplo para empezar
-      const ex = Object.assign({ id: uid() }, JSON.parse(JSON.stringify(DEFAULTS)), { name: 'Ejemplo .308 175 gr' });
+      const ex = Object.assign({ id: uid() }, JSON.parse(JSON.stringify(DEFAULTS)), { name: 'Ejemplo .308 175 gr', isExample: true });
       profiles.push(ex); store.save(profiles); activeId = ex.id; store.setActive(ex.id);
     }
     if (!current() && profiles[0]) activeId = profiles[0].id;
