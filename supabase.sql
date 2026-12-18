@@ -13,6 +13,9 @@ create table if not exists public.edope_profiles (
 
 alter table public.edope_profiles enable row level security;
 
+-- Permisos de tabla para usuarios con sesion (los proyectos nuevos no los dan solos)
+grant select, insert, update, delete on public.edope_profiles to authenticated;
+
 drop policy if exists "leer mis perfiles" on public.edope_profiles;
 drop policy if exists "crear mis perfiles" on public.edope_profiles;
 drop policy if exists "editar mis perfiles" on public.edope_profiles;
